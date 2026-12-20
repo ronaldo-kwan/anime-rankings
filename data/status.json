@@ -1,0 +1,14 @@
+{
+  "run_at": "2026-12-20T10:38:19Z",
+  "month": "2026-12",
+  "outcome": "saved",
+  "message": "Saved 2026-12: 1561 anime recorded, 0 missing (0 fetched outside the lists)",
+  "counts": {
+    "top_rated": 1000,
+    "most_popular": 1000,
+    "dropped_out": 0,
+    "recorded": 1561,
+    "missing": 0
+  },
+  "missing": {}
+}
