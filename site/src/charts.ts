@@ -8,7 +8,8 @@ import { formatMembers, formatNumber, monthLabel, scoreRange } from "./lib";
 
 const INK = "#111111";
 const SECOND = "#8f8f8f";
-const M = { left: 56, right: 14, top: 10, bottom: 26 };
+// The right margin is half a month label wide, so the last month's label (centred on the last point) stays inside the chart.
+const M = { left: 56, right: 30, top: 10, bottom: 26 };
 
 interface Line { label: string; color: string; dashed?: boolean; values: Array<number | null>; fmt: (v: number) => string }
 interface Spec {
