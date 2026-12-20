@@ -116,3 +116,23 @@ test("no fixture or test file contains the client id header value", () => {
   }
   expect(files.length).toBeGreaterThan(3);
 });
+
+test("a skipped backup run keeps the saved status of the same month", async () => {
+  const store = createFsStore(root);
+  store.writeSnapshot(snap("2027-01"));
+  const saved = { run_at: "2027-01-01T03:20:00Z", month: "2027-01", outcome: "saved_with_outage" as const, message: "Saved 2027-01 with gaps",
+    counts: { top_rated: 1000, most_popular: 1000, dropped_out: 40, recorded: 1500, missing: 30 }, missing: { "7": "error:503" as const } };
+  store.writeStatus(saved);
+  expect(await main(env(), deps())).toBe(0);
+  expect(outputs.outcome).toBe("skipped");
+  expect(readStatus()).toEqual(saved);
+});
+
+test("a skipped run still writes status when the saved one is for another month", async () => {
+  const store = createFsStore(root);
+  store.writeSnapshot(snap("2027-01"));
+  store.writeStatus({ run_at: "2026-12-01T03:20:00Z", month: "2026-12", outcome: "saved", message: "old",
+    counts: { top_rated: 1000, most_popular: 1000, dropped_out: 0, recorded: 1500, missing: 0 }, missing: {} });
+  await main(env(), deps());
+  expect(readStatus()).toMatchObject({ month: "2027-01", outcome: "skipped" });
+});

@@ -24,6 +24,7 @@ let pageTimer = 0;
 let modalFromHere = false;
 let modalFor: number | "bad" | null = null;
 let chartCleanup: (() => void) | null = null;
+let modalRequest = 0; // bumped on every open and close, so a slow fetch can't draw over a newer view
 let lastRowFocus: number | null = null;
 const scroller = startSmoothScroll(() => !$("veil").hidden);
 
@@ -99,8 +100,10 @@ function setPager(page: number, pages: number) {
 }
 
 function renderRows(mode: Mode) {
+  clearTimeout(pageTimer); // a pending page slide must not replay over a list switch or a search
   const list = lists.get(state.list);
-  if (!list) return;
+  if (!list) { showListError(); return; }
+  $("empty-clear").hidden = false;
   const found = searchRows(list.rows, state.q);
   const slice = pageSlice(found, state.page);
   if (slice.page !== state.page) setUrl({ ...state, page: slice.page }, false);
@@ -136,6 +139,18 @@ function renderRows(mode: Mode) {
     if (mode === "search" && changed && moving()) { void el.offsetWidth; el.classList.add("srch"); }
   }
   setPager(slice.page, slice.pages);
+}
+
+/** The chosen list's file couldn't be loaded: say so instead of leaving the other list's rows under its name. */
+function showListError() {
+  shownKey = "";
+  $("rows").innerHTML = "";
+  $("status").textContent = "";
+  $("table").hidden = true;
+  $("empty").hidden = false;
+  $("empty-text").textContent = `${NAMES[state.list]} couldn't be loaded. Reload the page to try again.`;
+  $("empty-clear").hidden = true;
+  setPager(1, 1);
 }
 
 const listTop = () => $("listtop").getBoundingClientRect().top + scrollY - 24;
@@ -189,6 +204,7 @@ function closeModalView() {
   $("veil").hidden = true;
   document.documentElement.classList.remove("modal-open");
   modalFor = null;
+  modalRequest++;
   if (lastRowFocus !== null) {
     document.querySelector<HTMLElement>(`a.row[data-id="${lastRowFocus}"]`)?.focus({ preventScroll: true });
   }
@@ -218,6 +234,7 @@ async function openModal(id: number | "bad") {
   chartCleanup?.();
   chartCleanup = null;
   modalFor = id;
+  const request = ++modalRequest;
   if (typeof id === "number") lastRowFocus = id;
   const veil = $("veil");
   veil.hidden = false;
@@ -230,7 +247,7 @@ async function openModal(id: number | "bad") {
   $("sheet").focus({ preventScroll: true });
 
   const d = id === "bad" || !meta.fetched_at ? null : await getJson<AnimeDetail>(dataUrl(`data/anime/${id}.json`, meta.fetched_at));
-  if (modalFor !== id) return;
+  if (request !== modalRequest) return;
   if (!d) { fillNotFound(); return; }
 
   const t = displayTitles(d.title, d.title_en);

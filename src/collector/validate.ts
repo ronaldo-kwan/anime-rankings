@@ -22,6 +22,7 @@ const positive = (n: number | null) => n !== null && n > 0;
 export function validateList(kind: ListKind, entries: ListEntry[]): string[] {
   const errors: string[] = [];
   if (entries.length !== LIST_SIZE) errors.push(`expected ${LIST_SIZE} entries, got ${entries.length}`);
+  errors.push(...rule("invalid id", entries.filter(e => !Number.isInteger(e.id) || e.id <= 0).map(e => e.id)));
   const seen = new Set<number>();
   const dupes: number[] = [];
   for (const e of entries) {

@@ -16,6 +16,7 @@ export async function buildSite(root: string, outDir: string): Promise<void> {
   cpSync(join(site, "index.html"), join(out, "index.html"));
   cpSync(join(site, "style.css"), join(out, "style.css"));
   if (existsSync(join(site, "fonts"))) cpSync(join(site, "fonts"), join(out, "fonts"), { recursive: true });
+  if (existsSync(join(site, "public"))) cpSync(join(site, "public"), out, { recursive: true });
 
   const result = await Bun.build({ entrypoints: [join(site, "src/app.ts")], outdir: join(out, "assets"), minify: true, target: "browser" });
   if (!result.success) throw new AggregateError(result.logs, "Bundling site/src/app.ts failed");

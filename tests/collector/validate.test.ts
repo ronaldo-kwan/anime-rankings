@@ -78,3 +78,9 @@ test("RequestFailedError/KeyRejectedError propagate without refetch", async () =
   await expect(fetchValidatedList(b, "top_rated", false)).rejects.toBeInstanceOf(KeyRejectedError);
   expect(b.calls).toBe(1);
 });
+
+test("an entry without a valid id fails validation", () => {
+  const l = list();
+  l[3] = { id: 0, record: record({ rank: 4 }) };
+  expect(validateList("top_rated", l).join(" ")).toContain("invalid id");
+});

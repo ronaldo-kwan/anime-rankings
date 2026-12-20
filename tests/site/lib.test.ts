@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import {
   escapeHtml, displayTitles, movementLabel, monthLabel, formatMembers, formatNumber, dataUrl, rowHtml, staleLabel,
-  parseState, stateToUrl, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange,
+  parseState, stateToUrl, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange, movementSpeech,
 } from "../../site/src/lib";
 import type { ListRow } from "../../src/builder/build";
 
@@ -98,13 +98,14 @@ test("stateToUrl omits defaults and round-trips", () => {
   expect(parseState(search!, "#" + hash)).toEqual(v);
 });
 
-test("pageSlice splits 1,000 rows into 10 pages and clamps", () => {
+test("pageSlice splits 1,000 rows into 10 pages; an out-of-range page means page 1", () => {
   const rows = Array.from({ length: 1000 }, (_, i) => i + 1);
   const p3 = pageSlice(rows, 3);
   expect(p3).toMatchObject({ page: 3, pages: 10 });
   expect(p3.rows[0]).toBe(201);
   expect(p3.rows).toHaveLength(PER_PAGE);
-  expect(pageSlice(rows, 11).page).toBe(10);
+  expect(pageSlice(rows, 11).page).toBe(1);
+  expect(pageSlice(rows, 99).rows[0]).toBe(1);
   expect(pageSlice(rows, 0).page).toBe(1);
   expect(pageSlice([], 4)).toEqual({ rows: [], page: 1, pages: 1 });
   expect(pageSlice(rows.slice(0, 150), 2)).toMatchObject({ page: 2, pages: 2 });
@@ -145,4 +146,20 @@ test("scoreRange fits the data within 1–10 and never collapses a flat series",
   expect(scoreRange([null, null])).toEqual([1, 10]);
   const [e, f] = scoreRange([9.95]);
   expect(f).toBe(10); expect(e).toBeCloseTo(9.75, 5);
+});
+
+test("movementSpeech reads movement as words", () => {
+  expect(movementSpeech({ kind: "none" })).toBe("no earlier month to compare");
+  expect(movementSpeech({ kind: "new" })).toBe("new this month");
+  expect(movementSpeech({ kind: "new_to_list" })).toBe("new to this list");
+  expect(movementSpeech({ kind: "same" })).toBe("unchanged since last month");
+  expect(movementSpeech({ kind: "up", by: 3, from: 5, wasOnList: true })).toBe("up 3 places since last month");
+  expect(movementSpeech({ kind: "down", by: 1, from: 2, wasOnList: true })).toBe("down 1 place since last month");
+  expect(movementSpeech({ kind: "up", by: 300, from: 1204, wasOnList: false })).toBe("up from #1,204 last month");
+});
+
+test("rowHtml gives screen readers one labelled sentence per row", () => {
+  const html = rowHtml({ ...row, title: `A & "B"` });
+  expect(html).toContain(`aria-label="#2, A &amp; &quot;B&quot;, FMA: Brotherhood. Score 9.10, 3.4M members, up 1 place since last month"`);
+  expect(rowHtml({ ...row, mean: null, title_en: null })).toContain(`aria-label="#2, Fullmetal Alchemist: Brotherhood. No score, 3.4M members, up 1 place since last month"`);
 });

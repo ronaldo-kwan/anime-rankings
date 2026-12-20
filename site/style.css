@@ -111,6 +111,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .m-titles h2{margin:0;font-weight:400;font-size:40px;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
 .m-en{margin:0;font-size:15px;color:var(--grey)}
 .m-link{margin:4px 0 0;font-size:13px}
+.m-link a{display:inline-flex;align-items:center;min-height:44px}
 .close{all:unset;cursor:pointer;flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;font-size:14px;font-weight:500}
 .close:hover{color:var(--grey)}
 .close:focus-visible{outline:2px solid var(--ink);outline-offset:4px}

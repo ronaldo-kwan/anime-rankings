@@ -13,6 +13,9 @@ function stubRoot() {
   writeFileSync(join(root, "site/index.html"), "<!doctype html><title>x</title>");
   writeFileSync(join(root, "site/style.css"), "body{}");
   writeFileSync(join(root, "site/fonts/LICENSE"), "Apache");
+  mkdirSync(join(root, "site/public"), { recursive: true });
+  writeFileSync(join(root, "site/public/favicon.svg"), "<svg/>");
+  writeFileSync(join(root, "site/public/og.jpg"), "jpg");
   writeFileSync(join(root, "site/src/app.ts"), "export const x: number = 1; console.log(x);");
   return root;
 }
@@ -24,7 +27,7 @@ test("buildSite produces the page, assets, fonts and data from two snapshots", a
   store.writeSnapshot(snap("2027-01", { top_rated: [1, 2], most_popular: [2], anime: { "1": record(), "2": record() } }));
   const out = join(root, "dist");
   await buildSite(root, out);
-  for (const f of ["index.html", "style.css", "fonts/LICENSE", "assets/app.js", "assets/uPlot.min.css",
+  for (const f of ["index.html", "style.css", "fonts/LICENSE", "favicon.svg", "og.jpg", "assets/app.js", "assets/uPlot.min.css",
     "data/meta.json", "data/top-rated.json", "data/most-popular.json", "data/anime/1.json", "data/anime/2.json"]) {
     expect(existsSync(join(out, f))).toBe(true);
   }
@@ -45,4 +48,15 @@ test("buildSite clears files left from an earlier build", async () => {
   writeFileSync(join(out, "data/anime/999.json"), "{}");
   await buildSite(root, out);
   expect(existsSync(join(out, "data/anime/999.json"))).toBe(false);
+});
+
+test("the real page links its icon and share card", () => {
+  const html = readFileSync(join(import.meta.dir, "../../site/index.html"), "utf8");
+  expect(html).toContain(`<link rel="icon" href="favicon.svg" type="image/svg+xml">`);
+  for (const tag of [`property="og:title"`, `property="og:description"`, `property="og:url" content="https://ronaldo-kwan.github.io/anime-rankings/"`,
+    `property="og:image" content="https://ronaldo-kwan.github.io/anime-rankings/og.jpg"`, `name="twitter:card" content="summary_large_image"`]) {
+    expect(html).toContain(tag);
+  }
+  expect(existsSync(join(import.meta.dir, "../../site/public/favicon.svg"))).toBe(true);
+  expect(existsSync(join(import.meta.dir, "../../site/public/og.jpg"))).toBe(true);
 });

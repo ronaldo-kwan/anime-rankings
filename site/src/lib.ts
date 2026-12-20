@@ -26,6 +26,21 @@ export function movementLabel(m: Movement): string {
   }
 }
 
+/** The movement column as words, for screen readers (the arrows are read out as symbols otherwise). */
+export function movementSpeech(m: Movement): string {
+  switch (m.kind) {
+    case "none": return "no earlier month to compare";
+    case "new": return "new this month";
+    case "new_to_list": return "new to this list";
+    case "same": return "unchanged since last month";
+    default: {
+      const dir = m.kind === "up" ? "up" : "down";
+      if (!m.wasOnList) return `${dir} from #${formatNumber(m.from)} last month`;
+      return `${dir} ${formatNumber(m.by)} ${m.by === 1 ? "place" : "places"} since last month`;
+    }
+  }
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export function monthLabel(month: string): string {
   const [y, m] = month.split("-");
@@ -73,7 +88,9 @@ export function rowHtml(row: ListRow, q = ""): string {
   const cover = row.picture
     ? `<img src="${escapeHtml(row.picture)}" alt="" loading="lazy" decoding="async" width="46" height="64">`
     : "";
-  return `<a class="row" href="#anime-${row.id}" data-id="${row.id}">` +
+  const spoken = `${row.number === null ? "Unranked" : `#${formatNumber(row.number)}`}, ${t.main}${t.sub === null ? "" : `, ${t.sub}`}. ` +
+    `${row.mean === null ? "No score" : `Score ${row.mean.toFixed(2)}`}, ${formatMembers(row.members)} members, ${movementSpeech(row.movement)}`;
+  return `<a class="row" href="#anime-${row.id}" data-id="${row.id}" aria-label="${escapeHtml(spoken)}">` +
     `<span class="num">${row.number === null ? "—" : `#${formatNumber(row.number)}`}</span>` +
     `<span class="anime"><span class="cover">${cover}</span>` +
     `<span class="titles"><span class="t">${main}</span>${sub}</span></span>` +
@@ -113,7 +130,8 @@ export const PER_PAGE = 100;
 
 export function pageSlice<T>(rows: T[], page: number): { rows: T[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
-  const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  const want = Math.floor(page) || 1;
+  const p = want >= 1 && want <= pages ? want : 1;
   return { rows: rows.slice((p - 1) * PER_PAGE, p * PER_PAGE), page: p, pages };
 }
 

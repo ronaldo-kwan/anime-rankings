@@ -9,6 +9,7 @@ export interface Store {
   readRemoved(): number[];
   writeRemoved(ids: number[]): void;
   readConfig(): Config;
+  readStatus(): Status | null;
   writeStatus(s: Status): void;
 }
 
@@ -44,6 +45,7 @@ export function createFsStore(root: string): Store {
     readRemoved() { return readJson<number[]>(removedPath, []); },
     writeRemoved(ids) { writeJson(removedPath, [...new Set(ids)].sort((a, b) => a - b)); },
     readConfig() { return readJson<Config>(join(root, "config.json"), {}); },
+    readStatus() { return readJson<Status | null>(join(root, "data", "status.json"), null); },
     writeStatus(s) { writeJson(join(root, "data", "status.json"), s); },
   };
 }

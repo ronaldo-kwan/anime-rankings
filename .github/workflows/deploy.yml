@@ -8,6 +8,8 @@ on:
     paths:
       - "site/**"
       - "src/builder/**"
+      - "src/store.ts"
+      - "src/types.ts"
       - "scripts/build-site.ts"
       - "package.json"
       - "bun.lock"

@@ -36,6 +36,11 @@ function dryRunTables(s: Snapshot): string {
   return [`## Dry run ${s.month}`, "", table("Top Rated", s.top_rated, "rank"), table("Most Popular", s.most_popular, "popularity")].join("\n");
 }
 
+/** A backup run that skips must not hide the 1st's result (and its missing list) for the same month. */
+function keepsSavedStatus(prev: Status | null, month: string): boolean {
+  return prev !== null && prev.month === month && (prev.outcome === "saved" || prev.outcome === "saved_with_outage");
+}
+
 export async function main(env: Record<string, string | undefined>, deps: {
   root: string; now: Date; client?: MalClient; writeOutput: (k: string, v: string) => void; log: (s: string) => void;
 }): Promise<number> {
@@ -52,7 +57,7 @@ export async function main(env: Record<string, string | undefined>, deps: {
       const md = dryRunTables(r.snapshot);
       deps.log(md);
       if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, md + "\n");
-    } else {
+    } else if (!(r.outcome === "skipped" && keepsSavedStatus(store.readStatus(), month))) {
       store.writeStatus(r.status);
     }
     deps.log(r.status.message);

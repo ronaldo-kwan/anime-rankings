@@ -67,3 +67,30 @@ test("every workflow is valid YAML with the expected jobs", () => {
   expect(jobs(remove)).toEqual(["remove", "deploy"]);
   expect(jobs(deploy)).toEqual(["deploy"]);
 });
+
+test("tests run on every push and pull request", () => {
+  const t = read(".github/workflows/test.yml");
+  expect(t).toMatch(/on:\s*\n\s*push:/);
+  expect(t).toContain("pull_request:");
+  for (const s of ["bun-version-file: .bun-version", "bun install --frozen-lockfile", "bun test", "bun run typecheck"]) expect(t).toContain(s);
+  expect(t).toContain("contents: read");
+});
+
+test("monthly deploys whenever the month is saved or skipped, even if a later step failed", () => {
+  expect(monthly).toContain(`contains(fromJSON('["saved","saved_with_outage","skipped"]'), needs.collect.outputs.outcome)`);
+  expect(monthly).toContain("!cancelled()");
+});
+
+test("only the deploy jobs get Pages permissions", () => {
+  const top = monthly.slice(0, monthly.indexOf("jobs:"));
+  expect(top).not.toContain("id-token");
+  expect(top).not.toContain("pages: write");
+  const collect = monthly.slice(monthly.indexOf("  collect:"), monthly.indexOf("  deploy:"));
+  expect(collect).not.toContain("id-token");
+  const rtop = remove.slice(0, remove.indexOf("jobs:"));
+  expect(rtop).not.toContain("id-token");
+});
+
+test("deploy also runs when the builder's shared files change", () => {
+  for (const p of ["src/store.ts", "src/types.ts"]) expect(deploy).toContain(p);
+});

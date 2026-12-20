@@ -5,7 +5,9 @@
 **MyAnimeList's top 1,000 anime, recorded every month — with the history MyAnimeList doesn't keep.**
 
 [![Monthly snapshot](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/monthly.yml/badge.svg)](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/monthly.yml)
+[![Tests](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/test.yml/badge.svg)](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/test.yml)
 [![Deploy](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/deploy.yml/badge.svg)](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Bun](https://img.shields.io/badge/Bun-1.5-000?logo=bun)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 
@@ -70,7 +72,7 @@ Requires [Bun](https://bun.sh) (version pinned in [`.bun-version`](./.bun-versio
 git clone https://github.com/ronaldo-kwan/anime-rankings.git
 cd anime-rankings
 bun install
-bun test             # 121 tests, never touch the live API
+bun test             # 131 tests, never touch the live API
 bun run build        # build the site into dist/ from data/snapshots/
 bun run serve        # preview at http://localhost:4173
 ```
@@ -97,4 +99,4 @@ All data comes from [MyAnimeList](https://myanimelist.net) through its official 
 
 ## License
 
-The code is not yet licensed (all rights reserved). Roboto is used under the [SIL Open Font License 1.1](./site/fonts/OFL.txt).
+The code is released under the [MIT License](LICENSE). The data belongs to MyAnimeList and is not covered by it. Roboto is used under the [SIL Open Font License 1.1](./site/fonts/OFL.txt).

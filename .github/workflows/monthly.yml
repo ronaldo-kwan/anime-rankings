@@ -25,15 +25,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  issues: write
-  actions: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   collect:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
     outputs:
       outcome: ${{ steps.collect.outputs.outcome }}
       outage: ${{ steps.collect.outputs.outage }}
@@ -82,7 +82,12 @@ jobs:
 
   deploy:
     needs: collect
-    if: success() && inputs.dry_run != true
+    # Deploy whenever this month's data is in place, even if a later step (issue sync, re-enable) failed.
+    if: ${{ !cancelled() && inputs.dry_run != true && contains(fromJSON('["saved","saved_with_outage","skipped"]'), needs.collect.outputs.outcome) }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
 
   outage-alert:
