@@ -1,0 +1,43 @@
+name: deploy
+
+# Builds the site from the latest main and publishes it to GitHub Pages.
+# Called by monthly.yml and remove.yml (their commits use the Actions token, which doesn't trigger push).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "src/builder/**"
+      - "scripts/build-site.ts"
+      - "package.json"
+      - "bun.lock"
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

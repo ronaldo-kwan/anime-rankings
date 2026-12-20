@@ -1,0 +1,50 @@
+name: remove
+
+# The owner's manual removal of anime MyAnimeList deleted or merged (ids come from the review issue).
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Comma-separated MAL ids from the review issue"
+        type: string
+        required: true
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run remove
+        env:
+          IDS: ${{ inputs.ids }}
+      - run: |
+          scripts/commit-push.sh "remove: $IDS" data
+        env:
+          IDS: ${{ inputs.ids }}
+      - name: Update the review issue
+        run: |
+          bun run src/report/issue-cli.ts issue.md
+          scripts/sync-issue.sh issue.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  deploy:
+    needs: remove
+    uses: ./.github/workflows/deploy.yml

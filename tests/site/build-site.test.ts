@@ -1,0 +1,48 @@
+import { test, expect } from "bun:test";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildSite } from "../../scripts/build-site";
+import { createFsStore } from "../../src/store";
+import { record, snap } from "../helpers/factories";
+
+function stubRoot() {
+  const root = mkdtempSync(join(tmpdir(), "mal-build-"));
+  mkdirSync(join(root, "site/src"), { recursive: true });
+  mkdirSync(join(root, "site/fonts"), { recursive: true });
+  writeFileSync(join(root, "site/index.html"), "<!doctype html><title>x</title>");
+  writeFileSync(join(root, "site/style.css"), "body{}");
+  writeFileSync(join(root, "site/fonts/LICENSE"), "Apache");
+  writeFileSync(join(root, "site/src/app.ts"), "export const x: number = 1; console.log(x);");
+  return root;
+}
+
+test("buildSite produces the page, assets, fonts and data from two snapshots", async () => {
+  const root = stubRoot();
+  const store = createFsStore(root);
+  store.writeSnapshot(snap("2026-12", { top_rated: [1], most_popular: [1], anime: { "1": record() } }));
+  store.writeSnapshot(snap("2027-01", { top_rated: [1, 2], most_popular: [2], anime: { "1": record(), "2": record() } }));
+  const out = join(root, "dist");
+  await buildSite(root, out);
+  for (const f of ["index.html", "style.css", "fonts/LICENSE", "assets/app.js", "assets/uPlot.min.css",
+    "data/meta.json", "data/top-rated.json", "data/most-popular.json", "data/anime/1.json", "data/anime/2.json"]) {
+    expect(existsSync(join(out, f))).toBe(true);
+  }
+  expect(readFileSync(join(out, "assets/app.js"), "utf8")).not.toContain(": number");
+});
+
+test("buildSite with no snapshots writes meta with month null", async () => {
+  const root = stubRoot();
+  const out = join(root, "dist");
+  await buildSite(root, out);
+  expect(JSON.parse(readFileSync(join(out, "data/meta.json"), "utf8")).month).toBeNull();
+});
+
+test("buildSite clears files left from an earlier build", async () => {
+  const root = stubRoot();
+  const out = join(root, "dist");
+  mkdirSync(join(out, "data/anime"), { recursive: true });
+  writeFileSync(join(out, "data/anime/999.json"), "{}");
+  await buildSite(root, out);
+  expect(existsSync(join(out, "data/anime/999.json"))).toBe(false);
+});

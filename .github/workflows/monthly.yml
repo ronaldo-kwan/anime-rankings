@@ -1,0 +1,95 @@
+name: monthly
+
+# Records both top-1,000 lists once a month (the 3rd is a backup that skips if the month is saved).
+on:
+  schedule:
+    - cron: "17 3 1,3 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Refetch even if this month is already saved"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Fetch and validate only: no commits, no deploy (needs nsfw)"
+        type: boolean
+        default: false
+      nsfw:
+        description: "nsfw value for a dry run"
+        type: choice
+        options: ["", "true", "false"]
+        default: ""
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+  pages: write
+  id-token: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    outputs:
+      outcome: ${{ steps.collect.outputs.outcome }}
+      outage: ${{ steps.collect.outputs.outage }}
+      snapshot_written: ${{ steps.collect.outputs.snapshot_written }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - id: collect
+        run: bun run collect
+        env:
+          MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          FORCE: ${{ inputs.force }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NSFW: ${{ inputs.nsfw }}
+      - name: Commit the snapshot
+        if: always() && inputs.dry_run != true && steps.collect.outputs.snapshot_written == 'true'
+        run: |
+          scripts/commit-push.sh "data: $MONTH" data/snapshots data/removed.json
+        env:
+          MONTH: ${{ steps.collect.outputs.month }}
+      - name: Commit status.json
+        if: always() && inputs.dry_run != true
+        run: |
+          scripts/commit-push.sh "status: $MONTH" data/status.json
+        env:
+          MONTH: ${{ steps.collect.outputs.month }}
+      - name: Update the review issue
+        if: always() && inputs.dry_run != true && steps.collect.outputs.snapshot_written == 'true'
+        run: |
+          bun run src/report/issue-cli.ts issue.md
+          scripts/sync-issue.sh issue.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Keep the schedule enabled
+        if: always() && inputs.dry_run != true
+        run: gh workflow enable monthly.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  deploy:
+    needs: collect
+    if: success() && inputs.dry_run != true
+    uses: ./.github/workflows/deploy.yml
+
+  outage-alert:
+    needs: [collect, deploy]
+    if: always() && needs.collect.outputs.outage == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Saved with gaps: many anime failed to fetch — see data/status.json"
+          exit 1

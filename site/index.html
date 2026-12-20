@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Rankings — MyAnimeList's top 1,000, every month</title>
+<meta name="description" content="MyAnimeList's top rated and most popular 1,000 anime, recorded every month, with each anime's rank, score and members over time.">
+<link rel="stylesheet" href="assets/uPlot.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="assets/app.js"></script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<div class="page">
+  <header class="top fade" style="animation-delay:.05s">
+    <a class="wordmark" href="./">Anime<br>Rankings<br>/Monthly</a>
+    <p class="updated" id="updated"></p>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <p class="intro fade" style="animation-delay:.15s">MyAnimeList's top 1,000, recorded every month — click an anime to see how it has moved.</p>
+      <h1 class="headline"><span class="mask"><span class="word" id="headline" style="animation-delay:.2s">Top Rated</span></span></h1>
+      <div class="switch fade" id="switch" role="group" aria-label="Choose a list" style="animation-delay:.45s">
+        <span class="thumb" aria-hidden="true"></span>
+        <button class="swbtn" type="button" data-list="top" aria-pressed="true">Top Rated</button>
+        <button class="swbtn" type="button" data-list="popular" aria-pressed="false">Most Popular</button>
+      </div>
+    </div>
+    <svg class="drawing" width="236" height="150" viewBox="0 0 236 150" aria-hidden="true">
+      <path class="draw" pathLength="1" stroke-dasharray="1" style="animation-delay:.5s" d="M8 138 C 26 134, 38 118, 56 121 S 86 102, 104 106 S 132 74, 152 80 S 184 44, 206 30" fill="none" stroke="#111111" stroke-width="2.5" stroke-linecap="round"/>
+      <path class="draw" pathLength="1" stroke-dasharray="1" style="animation-delay:1.9s;animation-duration:.5s" d="M192 28 L 207 29 L 203 43" fill="none" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="dot" style="animation-delay:.9s" cx="56" cy="121" r="5" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+      <circle class="dot" style="animation-delay:1.2s" cx="104" cy="106" r="5" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+      <circle class="dot" style="animation-delay:1.5s" cx="152" cy="80" r="5" fill="#111111"/>
+      <path class="star" d="M222 6 L 222 18 M216 12 L 228 12 M218 8 L 226 16 M226 8 L 218 16" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </section>
+
+  <main id="main">
+    <div class="listtop fade" id="listtop" style="animation-delay:.35s">
+      <div class="bar">
+        <div class="sbox">
+          <svg class="mag" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6" fill="none" stroke="#111111" stroke-width="1.6"/><path d="M12 12 L 17 17" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <label for="title-search" class="sr">Search anime titles</label>
+          <input id="title-search" class="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search anime titles">
+          <button class="go clear" id="clear" type="button" hidden>Clear</button>
+        </div>
+        <nav class="toppager" id="toppager" aria-label="Pages, top">
+          <button class="minitxt" type="button" data-step="-1" style="--nudge:-4px"><svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M17 5 H 2 M6 1 L 1.5 5 L 6 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Previous</button>
+          <button class="minitxt" type="button" data-step="1" style="--nudge:4px">Next<svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5 H 16 M12 1 L 16.5 5 L 12 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </nav>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+
+    <div class="table" id="table">
+      <div class="thead fade" style="animation-delay:.35s"><span>No.</span><span>Anime</span><span class="r">Score</span><span class="r">Members</span><span class="r" id="vs">vs last month</span></div>
+      <ol class="rows" id="rows" aria-label="Anime"></ol>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <p class="empty-text" id="empty-text"></p>
+      <button class="go" id="empty-clear" type="button">Clear the search</button>
+    </div>
+    <div class="nodata" id="nodata" hidden>
+      <p class="empty-text">No data yet.</p>
+      <p>The first monthly snapshot hasn't been recorded. Lists appear here after it runs.</p>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Pages">
+      <button class="pgnav" type="button" data-step="-1"><svg class="arr-l" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M29 7 H 3 M9 1 L 2 7 L 9 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Previous</button>
+      <div class="pgnums" id="pgnums"></div>
+      <button class="pgnav" type="button" data-step="1">Next<svg class="arr-r" width="30" height="14" viewBox="0 0 30 14" aria-hidden="true"><path d="M1 7 H 27 M21 1 L 28 7 L 21 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </nav>
+  </main>
+
+  <footer class="foot">
+    <span>Data from MyAnimeList via its API. Not affiliated with MyAnimeList.</span>
+    <span>Recorded on the 1st of every month</span>
+  </footer>
+</div>
+
+<div class="veil" id="veil" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title" tabindex="-1">
+    <div class="m-head rise" style="animation-delay:.15s">
+      <span class="m-cover rise" id="m-cover" style="animation-delay:.22s"></span>
+      <div class="m-titles">
+        <p class="m-asof" id="m-asof"></p>
+        <h2 id="m-title">Loading…</h2>
+        <p class="m-en" id="m-en" hidden></p>
+        <p class="m-link" id="m-link-wrap"><a id="m-link" href="#" rel="noopener">View on MyAnimeList</a></p>
+      </div>
+      <button class="close" id="m-close" type="button">Close<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="m-stats" id="m-stats">
+      <div class="rise" style="animation-delay:.25s"><div class="lbl">Top Rated</div><div class="val" id="m-rank">—</div></div>
+      <div class="rise" style="animation-delay:.31s"><div class="lbl">Most Popular</div><div class="val" id="m-pop">—</div></div>
+      <div class="rise" style="animation-delay:.37s"><div class="lbl">Score</div><div class="val" id="m-score">—</div></div>
+      <div class="rise" style="animation-delay:.43s"><div class="lbl">Members</div><div class="val" id="m-members">—</div></div>
+    </div>
+    <div class="m-charts" id="m-charts">
+      <figure class="chart rise" style="animation-delay:.45s"><figcaption>Rank <span>(log scale, #1 at top)</span></figcaption><div class="plot" data-chart="rank" style="--d:.75s"></div></figure>
+      <figure class="chart rise" style="animation-delay:.53s"><figcaption>Score</figcaption><div class="plot" data-chart="score" style="--d:.85s"></div></figure>
+      <figure class="chart wide rise" style="animation-delay:.61s"><figcaption>Members</figcaption><div class="plot" data-chart="members" style="--d:1s"></div></figure>
+    </div>
+  </div>
+</div>
+<noscript><p class="nojs">This site needs JavaScript to load the rankings.</p></noscript>
+</body>
+</html>
