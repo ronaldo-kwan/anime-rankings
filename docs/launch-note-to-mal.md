@@ -4,7 +4,7 @@ MyAnimeList's API License and Developer Agreement (§4(b)) asks developers to te
 
 ---
 
-Subject: New app using the MyAnimeList API — Anime Rankings (free, non-commercial)
+Subject: New app using the MyAnimeList API: Anime Rankings (free, non-commercial)
 
 Hello,
 

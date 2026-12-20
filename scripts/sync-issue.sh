@@ -4,7 +4,7 @@
 # body file exists, and closes it when the file is absent (nothing to review).
 set -euo pipefail
 body=$1
-title="Anime deleted on MyAnimeList — review"
+title="Anime deleted on MyAnimeList: review"
 gh label create mal-deleted --force --color B60205 --description "Anime MyAnimeList deleted or merged" >/dev/null
 num=$(gh issue list --label mal-deleted --state open --json number --jq '.[0].number // empty')
 if [ -f "$body" ]; then

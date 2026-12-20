@@ -4,7 +4,7 @@ How to set up, monitor and maintain the monthly collection. For what the project
 
 ## First-time setup
 
-1. **API key.** Register an app at MyAnimeList (Account settings → API) to get a client ID, then store it as a repository secret yourself — it never goes in a file:
+1. **API key.** Register an app at MyAnimeList (Account settings → API) to get a client ID, then store it as a repository secret yourself. It never goes in a file:
 
    ```bash
    gh secret set MAL_CLIENT_ID
@@ -27,7 +27,7 @@ Nothing to do. GitHub emails you when:
 
 - **The run failed.** Open the run's log or `data/status.json` for the message. "MAL client ID rejected" means the secret is wrong or revoked; "set nsfw in config.json" means step 3 above isn't done.
 - **"Saved with gaps"** (the `outage-alert` job failed). More than 10% of the anime outside the lists failed to fetch, which usually means MyAnimeList was having problems. The month is saved anyway. If 25 fetches fail in a row, the run stops asking MyAnimeList and records the rest of the month as `error:skipped` rather than retrying for hours. To fill the gaps, run `monthly` again later that month with **force** ticked.
-- **The review issue opened** ("Anime deleted on MyAnimeList — review").
+- **The review issue opened** ("Anime deleted on MyAnimeList: review").
 
 ## Removing anime MyAnimeList deleted
 

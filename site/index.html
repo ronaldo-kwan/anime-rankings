@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anime Rankings — MyAnimeList's top 1,000, every month</title>
+<title>Anime Rankings: MyAnimeList's top 1,000, every month</title>
 <meta name="description" content="MyAnimeList's top rated and most popular 1,000 anime, recorded every month, with each anime's rank, score and members over time.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Anime Rankings">
-<meta property="og:title" content="Anime Rankings — MyAnimeList's top 1,000, every month">
+<meta property="og:title" content="Anime Rankings: MyAnimeList's top 1,000, every month">
 <meta property="og:description" content="MyAnimeList's top rated and most popular 1,000 anime, recorded every month, with each anime's rank, score and members over time.">
 <meta property="og:url" content="https://ronaldo-kwan.github.io/anime-rankings/">
 <meta property="og:image" content="https://ronaldo-kwan.github.io/anime-rankings/og.jpg">
@@ -16,7 +16,6 @@
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="The Top Rated list on the Anime Rankings site">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="assets/uPlot.min.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="assets/app.js"></script>
 </head>
@@ -30,7 +29,7 @@
 
   <section class="hero">
     <div class="hero-text">
-      <p class="intro fade" style="animation-delay:.15s">MyAnimeList's top 1,000, recorded every month — click an anime to see how it has moved.</p>
+      <p class="intro fade" style="animation-delay:.15s">MyAnimeList's top 1,000, recorded every month. Click an anime to see how it has moved.</p>
       <h1 class="headline"><span class="mask"><span class="word" id="headline" style="animation-delay:.2s">Top Rated</span></span></h1>
       <div class="switch fade" id="switch" role="group" aria-label="Choose a list" style="animation-delay:.45s">
         <span class="thumb" aria-hidden="true"></span>
@@ -104,10 +103,10 @@
       <button class="close" id="m-close" type="button">Close<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
     <div class="m-stats" id="m-stats">
-      <div class="rise" style="animation-delay:.25s"><div class="lbl">Top Rated</div><div class="val" id="m-rank">—</div></div>
-      <div class="rise" style="animation-delay:.31s"><div class="lbl">Most Popular</div><div class="val" id="m-pop">—</div></div>
-      <div class="rise" style="animation-delay:.37s"><div class="lbl">Score</div><div class="val" id="m-score">—</div></div>
-      <div class="rise" style="animation-delay:.43s"><div class="lbl">Members</div><div class="val" id="m-members">—</div></div>
+      <div class="rise" style="animation-delay:.25s"><div class="lbl">Top Rated</div><div class="val" id="m-rank">&nbsp;</div></div>
+      <div class="rise" style="animation-delay:.31s"><div class="lbl">Most Popular</div><div class="val" id="m-pop">&nbsp;</div></div>
+      <div class="rise" style="animation-delay:.37s"><div class="lbl">Score</div><div class="val" id="m-score">&nbsp;</div></div>
+      <div class="rise" style="animation-delay:.43s"><div class="lbl">Members</div><div class="val" id="m-members">&nbsp;</div></div>
     </div>
     <div class="m-charts" id="m-charts">
       <figure class="chart rise" style="animation-delay:.45s"><figcaption>Rank <span>(log scale, #1 at top)</span></figcaption><div class="plot" data-chart="rank" style="--d:.75s"></div></figure>

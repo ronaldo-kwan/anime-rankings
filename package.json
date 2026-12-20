@@ -15,8 +15,5 @@
   },
   "peerDependencies": {
     "typescript": "^7"
-  },
-  "dependencies": {
-    "uplot": "1.6.32"
   }
 }

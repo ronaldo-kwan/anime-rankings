@@ -55,7 +55,7 @@ test("displayTitles hides empty or identical English title", () => {
 });
 
 test("movementLabel covers every kind", () => {
-  expect(movementLabel({ kind: "none" })).toBe("—");
+  expect(movementLabel({ kind: "none" })).toBe("n/a");
   expect(movementLabel({ kind: "new" })).toBe("NEW");
   expect(movementLabel({ kind: "new_to_list" })).toBe("NEW to list");
   expect(movementLabel({ kind: "same" })).toBe("=");
@@ -73,7 +73,7 @@ test("monthLabel, formatMembers, formatNumber, dataUrl, staleLabel", () => {
   expect(formatMembers(12500)).toBe("12.5K");
   expect(formatMembers(999960)).toBe("1M");
   expect(formatMembers(950)).toBe("950");
-  expect(formatMembers(null)).toBe("—");
+  expect(formatMembers(null)).toBe("n/a");
   expect(formatNumber(1240)).toBe("1,240");
   expect(dataUrl("data/top-rated.json", "2027-01-01T03:17:00Z")).toBe("data/top-rated.json?v=2027-01-01T03%3A17%3A00Z");
   expect(staleLabel("2026-11", "2026-12")).toBe("As of Nov 2026");
@@ -162,4 +162,10 @@ test("rowHtml gives screen readers one labelled sentence per row", () => {
   const html = rowHtml({ ...row, title: `A & "B"` });
   expect(html).toContain(`aria-label="#2, A &amp; &quot;B&quot;, FMA: Brotherhood. Score 9.10, 3.4M members, up 1 place since last month"`);
   expect(rowHtml({ ...row, mean: null, title_en: null })).toContain(`aria-label="#2, Fullmetal Alchemist: Brotherhood. No score, 3.4M members, up 1 place since last month"`);
+});
+
+test("rowHtml shows n/a for a missing rank or score", () => {
+  const html = rowHtml({ ...row, number: null, mean: null });
+  expect(html).toContain(`<span class="num">n/a</span>`);
+  expect(html).toContain(`<span class="score">n/a</span>`);
 });

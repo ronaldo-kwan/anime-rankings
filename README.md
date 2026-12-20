@@ -2,7 +2,7 @@
 
 # Anime Rankings
 
-**MyAnimeList's top 1,000 anime, recorded every month — with the history MyAnimeList doesn't keep.**
+**MyAnimeList's top 1,000 anime, recorded every month, with the history MyAnimeList doesn't keep.**
 
 [![Monthly snapshot](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/monthly.yml/badge.svg)](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/monthly.yml)
 [![Tests](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/test.yml/badge.svg)](https://github.com/ronaldo-kwan/anime-rankings/actions/workflows/test.yml)
@@ -19,18 +19,18 @@
 
 ## Overview
 
-MyAnimeList shows where an anime ranks *today*. Anime Rankings records both of its top-1,000 lists — **Top Rated** and **Most Popular** — on the 1st of every month, and turns those snapshots into a history for every title: how its rank, score and member count have moved over time.
+MyAnimeList shows where an anime ranks *today*. Anime Rankings records both of its top-1,000 lists (**Top Rated** and **Most Popular**) on the 1st of every month, and turns those snapshots into a history for every title: how its rank, score and member count have moved over time.
 
 Everything runs on GitHub. A scheduled workflow collects the data through MyAnimeList's official API, commits it to this repository, and publishes a static site to GitHub Pages. There is no server and no database.
 
 ## Features
 
-- **Two lists, one page** — switch between Top Rated and Most Popular, 100 anime per page.
+- **Two lists, one page:** switch between Top Rated and Most Popular, 100 anime per page.
 - **Search** across Japanese and English titles, with matches highlighted.
-- **History for every anime** — rank in both lists, score and members, month by month.
-- **Month-on-month movement** — ▲/▼ against the previous month, plus `NEW` entries.
-- **Shareable state** — the list, page, search and open anime all live in the URL.
-- **Continuous history** — once an anime enters either list it keeps being recorded, even after it drops out.
+- **History for every anime:** rank in both lists, score and members, month by month.
+- **Month-on-month movement:** ▲/▼ against the previous month, plus `NEW` entries.
+- **Shareable state:** the list, page, search and open anime all live in the URL.
+- **Continuous history:** once an anime enters either list it keeps being recorded, even after it drops out.
 
 <div align="center">
 <img src="./docs/images/site-history.jpg" alt="An anime's history window with rank, score and member charts" width="880">
@@ -47,9 +47,9 @@ flowchart LR
     E --> F[GitHub Pages]
 ```
 
-1. **Collect** — both ranking lists are fetched and validated (exactly 1,000 valid entries each, refetched up to three times). Every anime that has ever been on a list but has since dropped out is fetched individually so its history continues.
-2. **Store** — the month is saved as one JSON file in [`data/snapshots/`](./data/snapshots). These files *are* the history; everything else is derived from them.
-3. **Publish** — the site is rebuilt from all snapshots and deployed to GitHub Pages.
+1. **Collect:** both ranking lists are fetched and validated (exactly 1,000 valid entries each, refetched up to three times). Every anime that has ever been on a list but has since dropped out is fetched individually so its history continues.
+2. **Store:** the month is saved as one JSON file in [`data/snapshots/`](./data/snapshots). These files *are* the history; everything else is derived from them.
+3. **Publish:** the site is rebuilt from all snapshots and deployed to GitHub Pages.
 
 The job is deliberately gentle on MyAnimeList: about one request per second, once a month. A backup run on the 3rd does nothing if the month is already saved.
 
@@ -58,7 +58,7 @@ The job is deliberately gentle on MyAnimeList: about one request per second, onc
 | Layer | Choice |
 |---|---|
 | Runtime & tooling | [Bun](https://bun.sh) 1.5, TypeScript (strict) |
-| Charts | [uPlot](https://github.com/leeoniya/uPlot) — the only runtime dependency |
+| Charts | Hand-drawn SVG, no chart library: the site has no runtime dependencies |
 | Data collection | MyAnimeList API v2 |
 | Automation | GitHub Actions |
 | Hosting | GitHub Pages (static) |
@@ -72,7 +72,7 @@ Requires [Bun](https://bun.sh) (version pinned in [`.bun-version`](./.bun-versio
 git clone https://github.com/ronaldo-kwan/anime-rankings.git
 cd anime-rankings
 bun install
-bun test             # 131 tests, never touch the live API
+bun test             # 143 tests, never touch the live API
 bun run build        # build the site into dist/ from data/snapshots/
 bun run serve        # preview at http://localhost:4173
 ```

@@ -34,7 +34,7 @@ function resolveNsfw(o: RunOptions, store: Store, all: Snapshot[]): boolean {
   if (prev && prev.nsfw !== nsfw && !o.force) {
     throw new ConfigError(
       `config.json has nsfw ${nsfw} but ${prev.month} was recorded with nsfw ${prev.nsfw}; ` +
-      `changing it shifts the lists — rerun with force to accept that`);
+      `changing it shifts the lists. Rerun with force to accept that`);
   }
   return nsfw;
 }
@@ -134,7 +134,7 @@ export async function runMonthly(o: RunOptions, deps: { client: MalClient; store
   if (removedChanged) store.writeRemoved(stillRemoved);
   const outcome = outage ? "saved_with_outage" : "saved";
   const message = outage
-    ? `Saved ${o.month} with gaps: ${failures} of ${droppedOut.length} anime outside the lists failed to fetch — likely a MAL outage. ${summary}`
+    ? `Saved ${o.month} with gaps: ${failures} of ${droppedOut.length} anime outside the lists failed to fetch, likely a MAL outage. ${summary}`
     : `Saved ${o.month}: ${summary}`;
   return { outcome, snapshot, removedChanged, status: status(o, outcome, message, snapshot, droppedOut.length) };
 }

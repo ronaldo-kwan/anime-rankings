@@ -27,11 +27,14 @@ test("buildSite produces the page, assets, fonts and data from two snapshots", a
   store.writeSnapshot(snap("2027-01", { top_rated: [1, 2], most_popular: [2], anime: { "1": record(), "2": record() } }));
   const out = join(root, "dist");
   await buildSite(root, out);
-  for (const f of ["index.html", "style.css", "fonts/LICENSE", "favicon.svg", "og.jpg", "assets/app.js", "assets/uPlot.min.css",
+  for (const f of ["index.html", "style.css", "fonts/LICENSE", "favicon.svg", "og.jpg", "assets/app.js",
     "data/meta.json", "data/top-rated.json", "data/most-popular.json", "data/anime/1.json", "data/anime/2.json"]) {
     expect(existsSync(join(out, f))).toBe(true);
   }
   expect(readFileSync(join(out, "assets/app.js"), "utf8")).not.toContain(": number");
+  // The site has no outside runtime dependencies: no uPlot stylesheet or code ships with it.
+  expect(existsSync(join(out, "assets/uPlot.min.css"))).toBe(false);
+  expect(readFileSync(join(out, "assets/app.js"), "utf8")).not.toMatch(/uplot/i);
 });
 
 test("buildSite with no snapshots writes meta with month null", async () => {

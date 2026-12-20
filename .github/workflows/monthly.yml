@@ -96,5 +96,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "Saved with gaps: many anime failed to fetch — see data/status.json"
+          echo "Saved with gaps: many anime failed to fetch. See data/status.json"
           exit 1

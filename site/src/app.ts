@@ -67,7 +67,7 @@ function replayHeadline(text: string, animate: boolean) {
 function renderChrome(animateHeadline: boolean) {
   const name = NAMES[state.list];
   replayHeadline(name, animateHeadline);
-  document.title = `${name} — Anime Rankings`;
+  document.title = `${name}: Anime Rankings`;
   $("switch").classList.toggle("pop", state.list === "popular");
   for (const b of $("switch").querySelectorAll<HTMLButtonElement>(".swbtn")) {
     b.setAttribute("aria-pressed", String(b.dataset.list === state.list));
@@ -260,9 +260,9 @@ async function openModal(id: number | "bad") {
   $("m-cover").innerHTML = d.picture ? `<img src="${escapeHtml(d.picture)}" alt="" width="88" height="124">` : "";
   const img = $("m-cover").querySelector("img");
   img?.addEventListener("error", () => img.remove());
-  $("m-rank").textContent = d.latest.rank === null ? "—" : `#${formatNumber(d.latest.rank)}`;
-  $("m-pop").textContent = d.latest.popularity === null ? "—" : `#${formatNumber(d.latest.popularity)}`;
-  $("m-score").textContent = d.latest.mean === null ? "—" : d.latest.mean.toFixed(2);
+  $("m-rank").textContent = d.latest.rank === null ? "n/a" : `#${formatNumber(d.latest.rank)}`;
+  $("m-pop").textContent = d.latest.popularity === null ? "n/a" : `#${formatNumber(d.latest.popularity)}`;
+  $("m-score").textContent = d.latest.mean === null ? "n/a" : d.latest.mean.toFixed(2);
   $("m-members").textContent = formatMembers(d.latest.members);
   // Restart the sheet's entrance for each anime.
   for (const el of $("sheet").querySelectorAll<HTMLElement>(".rise")) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }

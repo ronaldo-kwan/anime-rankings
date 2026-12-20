@@ -1,6 +1,6 @@
 import type { Snapshot } from "../types";
 
-export const ISSUE_TITLE = "Anime deleted on MyAnimeList — review";
+export const ISSUE_TITLE = "Anime deleted on MyAnimeList: review";
 const malUrl = (id: number) => `https://myanimelist.net/anime/${id}`;
 
 /** The latest title each id had in any snapshot. */
@@ -21,10 +21,10 @@ export function issueBody(snapshot: Snapshot, titles: Map<number, string>): stri
     const id = Number(key);
     const title = titles.get(id) ?? "(title unknown)";
     if (reason === "not_found") {
-      lines.push(`- [${id}](${malUrl(id)}) — ${title} — deleted on MyAnimeList (not found)`);
+      lines.push(`- [${id}](${malUrl(id)}): ${title}, deleted on MyAnimeList (not found)`);
     } else if (reason.startsWith("merged:")) {
       const to = Number(reason.slice("merged:".length));
-      lines.push(`- [${id}](${malUrl(id)}) — ${title} — merged into [${to}](${malUrl(to)})`);
+      lines.push(`- [${id}](${malUrl(id)}): ${title}, merged into [${to}](${malUrl(to)})`);
     } else {
       continue;
     }

@@ -19,6 +19,12 @@ test("issueBody lists not_found and merged ids with remove input", () => {
   expect(body).not.toContain("45678");
 });
 
+test("issueBody writes each entry as id, title, then what happened", () => {
+  const body = issueBody(s, titles)!;
+  expect(body).toContain("- [23456](https://myanimelist.net/anime/23456): Old Show, deleted on MyAnimeList (not found)");
+  expect(body).toContain("- [34567](https://myanimelist.net/anime/34567): Twin <Show>, merged into [999](https://myanimelist.net/anime/999)");
+});
+
 test("issueBody is null when nothing to review (error:* only)", () => {
   expect(issueBody(snap("2027-01", { missing: { "1": "error:503", "2": "bad_record" } }), new Map())).toBeNull();
 });

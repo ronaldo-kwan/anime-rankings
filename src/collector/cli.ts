@@ -29,7 +29,7 @@ function dryRunTables(s: Snapshot): string {
     ...ids.slice(0, 50).map((id, i) => {
       const r = s.anime[id];
       const n = r?.[field];
-      return `| ${i + 1} | ${n === null || n === undefined ? "—" : `#${n}`} | ${(r?.title ?? "?").replace(/\|/g, "\\|")} |`;
+      return `| ${i + 1} | ${n === null || n === undefined ? "n/a" : `#${n}`} | ${(r?.title ?? "?").replace(/\|/g, "\\|")} |`;
     }),
     "",
   ].join("\n");

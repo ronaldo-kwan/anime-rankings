@@ -1,11 +1,11 @@
-# MAL Rankings Tracker — Design
+# MAL Rankings Tracker: Design
 
 Date: 2026-12-20 · Status: approved by owner 2026-12-20
 
 ## Intent
 
-A public GitHub repo that records two MyAnimeList (MAL) lists every month — the
-1,000 **top rated** anime and the 1,000 **most popular** anime — and a website
+A public GitHub repo that records two MyAnimeList (MAL) lists every month (the
+1,000 **top rated** anime and the 1,000 **most popular** anime) and a website
 that shows the latest month of each list. Clicking an anime opens a detail view
 showing how its **rank, score and member count** have changed month by month.
 
@@ -22,9 +22,9 @@ keeps the history.
   the previous month, and a title search.
 - A detail view per anime (a modal over the list) with three month-by-month
   charts:
-  - **Rank** — two lines: position in Top Rated and position in Most Popular.
-  - **Score** — MAL mean score.
-  - **Members** — number of users with the anime on their list.
+  - **Rank:** two lines, its position in Top Rated and its position in Most Popular.
+  - **Score:** MAL mean score.
+  - **Members:** number of users with the anime on their list.
 - Once an anime has appeared on either list, keep recording it every month even
   after it drops out, so its charts continue instead of stopping.
 
@@ -51,7 +51,7 @@ keeps the history.
   authenticated with a client ID in the `X-MAL-CLIENT-ID` header. The owner
   registers an app on their MAL account to get it; it is stored as the repo
   secret `MAL_CLIENT_ID`. No HTML scraping.
-- **Hosting:** GitHub Pages (free) — requires the repo to be **public**.
+- **Hosting:** GitHub Pages (free), which requires the repo to be **public**.
 - **Scheduling:** GitHub Actions scheduled workflow. GitHub can disable schedules
   after 60 days of no repo activity (handled in Edge case 8).
 - No paid services.
@@ -77,15 +77,15 @@ keeps the history.
 | # | Approach | Trade-offs | Verdict |
 |---|----------|-----------|---------|
 | 1 | GitHub Actions monthly job + static site on GitHub Pages, data files stored in the repo | No server, no database, free, every month's data versioned in git; repo grows a few MB/month | **Picked by owner** |
-| 2 | Hosted app (e.g. Render/Fly) with a Postgres database | More moving parts, possible cost, can go down — for ~1,500 rows/month. Only worth it for logins or cross-anime search, which aren't wanted | Rejected |
-| 3 | Same as 1, but scrape MAL's HTML pages instead of the API | No key needed, but breaks when MAL changes its layout, and MAL's terms discourage it | Rejected — owner chose the API |
+| 2 | Hosted app (e.g. Render/Fly) with a Postgres database | More moving parts, possible cost, can go down, all for ~1,500 rows/month. Only worth it for logins or cross-anime search, which aren't wanted | Rejected |
+| 3 | Same as 1, but scrape MAL's HTML pages instead of the API | No key needed, but breaks when MAL changes its layout, and MAL's terms discourage it | Rejected: owner chose the API |
 
 ## Design
 
 Guiding rule (owner's decision, after three edge-case reviews): **keep the
 automation simple.** A month is saved whenever the two lists are valid; a
 single anime that can't be fetched becomes an explicit gap, never a blocker.
-The run never deletes history or stops tracking anything on its own — anime
+The run never deletes history or stops tracking anything on its own. Anime
 MAL has deleted are reported to the owner, who removes them with one manual
 run.
 
@@ -93,9 +93,10 @@ run.
 
 **Bun + TypeScript everywhere.** The collector, builder and site scripts are
 TypeScript run directly by Bun (no compile step for the scripts); the site's
-TypeScript is bundled with `bun build` during deploy. Uses Bun's built-ins —
-`fetch`, file and JSON handling, `bun test` — so the only third-party
-dependency is the chart library. API responses and snapshots get TypeScript
+TypeScript is bundled with `bun build` during deploy. Uses Bun's built-ins
+(`fetch`, file and JSON handling, `bun test`), and the history charts are
+drawn as plain SVG by the site's own code, so the project has no third-party
+runtime dependencies. API responses and snapshots get TypeScript
 types, so a misnamed field shows up while editing. Workflows install Bun with
 the official `oven-sh/setup-bun` action, pinned to a specific Bun version (and
 the same version noted for local use).
@@ -140,18 +141,18 @@ anime-rankings/
 
 ### Workflows
 
-**`monthly.yml`** — concurrency group `data` (`cancel-in-progress: false`).
-- Cron on the 1st and 3rd of each month (UTC, `17 3 1,3 * *` — an odd minute,
+**`monthly.yml`**: concurrency group `data` (`cancel-in-progress: false`).
+- Cron on the 1st and 3rd of each month (UTC, `17 3 1,3 * *`, an odd minute,
   since top-of-the-hour schedules are delayed most; Edge case 7).
 - `workflow_dispatch` inputs: `force` (refetch even if this month exists) and
   `dry_run` + `nsfw` (fetch with the given `nsfw` value and validate only: no
   commits of any kind, no deploy, ignores the "month exists" skip).
 
-**`remove.yml`** — same concurrency group `data`, so it never races a monthly
+**`remove.yml`**: same concurrency group `data`, so it never races a monthly
 run. `workflow_dispatch` with input `ids` (comma-separated MAL ids). See
 "Removing deleted anime" below.
 
-**`deploy.yml`** — concurrency group `pages` (`cancel-in-progress: false`).
+**`deploy.yml`**: concurrency group `pages` (`cancel-in-progress: false`).
 Runs on `push` to `main` touching `site/**` or `builder/**` (this also gives
 the site its "no data yet" page before month one) and is called
 (`workflow_call`) by the other two workflows, because commits made with the
@@ -164,7 +165,7 @@ write a snapshot if `nsfw` is not set, or if it differs from the latest
 snapshot's `nsfw` unless `force` is set (Edge case 18).
 
 **"Last month"** means the latest snapshot **strictly before** the month
-being written — never the file a forced rerun is overwriting.
+being written, never the file a forced rerun is overwriting.
 
 ### Monthly run steps
 
@@ -180,7 +181,7 @@ being written — never the file a forced rerun is overwriting.
    1,000 entries and no duplicate ids; every entry has `popularity` and
    `members` > 0; every Top Rated entry has non-null `rank` and `mean`. On
    failure, refetch that list (up to 3 times), then fail the run.
-   **This is the only data check that can stop a month being saved** — it
+   **This is the only data check that can stop a month being saved.** It
    also catches a renamed or misspelled field, since list entries use the
    same fields as everything else.
 2. **Work out the dropped-out set** (only after both lists are final). Tracked
@@ -196,7 +197,7 @@ being written — never the file a forced rerun is overwriting.
      id), `bad_record`, or `error:<status>` after retries. In a forced rerun,
      if the file being overwritten already has a good record for that id,
      keep it instead.
-   - **Exception:** a 401/403 stops the whole run (Edge case 9) — that's a
+   - **Exception:** a 401/403 stops the whole run (Edge case 9), since that's a
      key or access problem, not a problem with one anime.
    - Nothing is retired, stripped or deleted here. A `missing` id is simply
      tried again next month.
@@ -209,7 +210,7 @@ being written — never the file a forced rerun is overwriting.
    - commit `data/status.json` (time, outcome, message, counts, and the
      `missing` ids with reasons) with its own rebase-and-retry; its failure
      must not hide the run's original error;
-   - keep one GitHub issue "Anime deleted on MyAnimeList — review" in step
+   - keep one GitHub issue "Anime deleted on MyAnimeList: review" in step
      with this month: rewrite it to list exactly this month's `not_found` /
      `merged:*` ids, with links and the exact `remove.yml` input to paste, and
      close it when there are none (needs `issues: write`). GitHub emails the
@@ -271,7 +272,7 @@ Every tracked id is in either `anime` or `missing`, so the history never has
 a silent hole.
 
 `rank` and `popularity` are MAL's own fields, so a dropped-out anime still gets
-its true position (e.g. #1,300). `rank` and `mean` can be null — e.g. a
+its true position (e.g. #1,300). `rank` and `mean` can be null, for example a
 not-yet-aired sequel that is in Most Popular, or an anime MAL doesn't rank.
 Store `null` and show it as a gap in the charts ("not ranked") rather than a
 zero. Nulls only fail validation for list entries (step 1).
@@ -280,11 +281,11 @@ zero. Nulls only fail validation for list entries (step 1).
 
 The builder reads all snapshots and writes into the Pages artifact:
 
-- `data/meta.json` — latest month and its `fetched_at`.
-- `data/top-rated.json`, `data/most-popular.json` — latest month's list, each
-  row with title, picture, score, members and **movement vs last month** —
-  see Edge cases 2–3.
-- `data/anime/<id>.json` — one per tracked anime: latest record plus a
+- `data/meta.json`: latest month and its `fetched_at`.
+- `data/top-rated.json`, `data/most-popular.json`: latest month's list, each
+  row with title, picture, score, members and **movement vs last month**
+  (see Edge cases 2–3).
+- `data/anime/<id>.json`: one per tracked anime: latest record plus a
   month-by-month series of `{month, rank, popularity, mean, members}`, with
   `missing` months as explicit gaps.
 
@@ -426,14 +427,14 @@ What you see on the site:
    even if it was outside the list then, e.g. "▲ from #1,240". **NEW** only
    for an anime never tracked before. If last month's number was null or the
    anime was `missing` last month, show **"NEW to list"**.
-3. **First month.** No earlier snapshot, so the movement column shows "—" for
+3. **First month.** No earlier snapshot, so the movement column shows "n/a" for
    every row. The column header names the month compared against
    ("vs Dec 2026"), so a gap after a missed month is visible.
 4. **Cover images.** Lazy-loaded (`loading="lazy"`); a plain placeholder if
    the image fails to load or `main_picture` is missing (never `src="null"`).
 5. **Stale browser cache.** Pages fetch `data/meta.json` with
    `cache: "no-store"`, then load other data files with `?v=<fetched_at>`,
-   so every update — including a forced rerun — loads fresh.
+   so every update (including a forced rerun) loads fresh.
 6. **Missing English title.** `alternative_titles.en` is often absent or an
    empty string. Treat empty as missing and show only the main title.
 
@@ -533,7 +534,7 @@ hand-written responses.
   `missing`, old list arrays) and adds it to `removed.json`; refuses an id
   that isn't `not_found`/`merged:*` in the latest snapshot; a removed id never gets fetched again unless it reappears
   on a list, which un-removes it.
-- **Builder:** movement (up/down/unchanged/NEW/"NEW to list"), "—" in month
+- **Builder:** movement (up/down/unchanged/NEW/"NEW to list"), "n/a" in month
   one, history across months, anime that drop out and come back, `missing`
   and missed months as null chart points, older lists with fewer than 1,000
   ids after removals.
@@ -548,8 +549,7 @@ hand-written responses.
 
 - Repo name `anime-rankings` (chosen by the owner), public (required for free Pages).
 - Runs at 03:17 UTC on the 1st (backup on the 3rd); months are labelled in UTC.
-- Plain HTML/CSS with small TypeScript files; uPlot for charts, pinned and
-  bundled at deploy; no framework.
+- Plain HTML/CSS with small TypeScript files; no framework.
 - One page instead of separate list and detail pages (follows from the
   modal); state in the URL so links and Back work.
 - Roboto is self-hosted (web TTF files from Google's Roboto v3.016 release, plus its SIL Open Font License committed
@@ -590,6 +590,11 @@ hand-written responses.
 - **Simpler automation** (decided 2026-12-20, after three edge-case reviews):
   see the guiding rule at the top of Design.
 - **Bun + TypeScript** (decided 2026-12-20): see Tech stack.
+- **No runtime dependencies** (decided 2026-12-20, after launch): the charts
+  were first drawn with uPlot; they are now hand-drawn SVG (`site/src/charts.ts`,
+  with the scale and path maths in `site/src/chart-math.ts`). Same three charts,
+  log-scale rank with #1 at the top, gaps for missing months, a readout under
+  each chart that follows the pointer, touch or the arrow keys.
 - **Site look and behaviour** (decided 2026-12-20, over several rounds on the
   prototype canvas): prototype 1 · Ledger; the anime's history in a modal
   with Rank and Score side by side and Members lowest and smallest; a

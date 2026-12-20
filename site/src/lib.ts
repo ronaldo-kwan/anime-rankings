@@ -15,7 +15,7 @@ export const formatNumber = (n: number) => n.toLocaleString("en-US");
 
 export function movementLabel(m: Movement): string {
   switch (m.kind) {
-    case "none": return "—";
+    case "none": return "n/a";
     case "new": return "NEW";
     case "new_to_list": return "NEW to list";
     case "same": return "=";
@@ -49,7 +49,7 @@ export function monthLabel(month: string): string {
 
 const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)));
 export function formatMembers(n: number | null): string {
-  if (n === null) return "—";
+  if (n === null) return "n/a";
   if (n < 1000) return String(n);
   const k = Number((n / 1000).toFixed(1));
   if (k < 1000) return `${trim(k, 1)}K`;
@@ -91,10 +91,10 @@ export function rowHtml(row: ListRow, q = ""): string {
   const spoken = `${row.number === null ? "Unranked" : `#${formatNumber(row.number)}`}, ${t.main}${t.sub === null ? "" : `, ${t.sub}`}. ` +
     `${row.mean === null ? "No score" : `Score ${row.mean.toFixed(2)}`}, ${formatMembers(row.members)} members, ${movementSpeech(row.movement)}`;
   return `<a class="row" href="#anime-${row.id}" data-id="${row.id}" aria-label="${escapeHtml(spoken)}">` +
-    `<span class="num">${row.number === null ? "—" : `#${formatNumber(row.number)}`}</span>` +
+    `<span class="num">${row.number === null ? "n/a" : `#${formatNumber(row.number)}`}</span>` +
     `<span class="anime"><span class="cover">${cover}</span>` +
     `<span class="titles"><span class="t">${main}</span>${sub}</span></span>` +
-    `<span class="score">${row.mean === null ? "—" : row.mean.toFixed(2)}</span>` +
+    `<span class="score">${row.mean === null ? "n/a" : row.mean.toFixed(2)}</span>` +
     `<span class="members">${formatMembers(row.members)}</span>` +
     `<span class="${moveClass(row.movement)}">${escapeHtml(movementLabel(row.movement))}</span>` +
     `</a>`;

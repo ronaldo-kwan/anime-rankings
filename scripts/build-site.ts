@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { buildSiteData, writeSiteData } from "../src/builder/build";
 import { createFsStore } from "../src/store";
 
-/** Builds the whole site into outDir: the page, its bundled script, fonts, uPlot's CSS and the data files. */
+/** Builds the whole site into outDir: the page, its bundled script, fonts and the data files. */
 export async function buildSite(root: string, outDir: string): Promise<void> {
   const out = resolve(outDir);
   if (out === resolve(root) || out === "/") throw new Error(`Refusing to build into ${out}`);
@@ -20,9 +20,6 @@ export async function buildSite(root: string, outDir: string): Promise<void> {
 
   const result = await Bun.build({ entrypoints: [join(site, "src/app.ts")], outdir: join(out, "assets"), minify: true, target: "browser" });
   if (!result.success) throw new AggregateError(result.logs, "Bundling site/src/app.ts failed");
-
-  // uPlot's CSS comes from this project's own install, whatever root is being built.
-  cpSync(require.resolve("uplot/dist/uPlot.min.css"), join(out, "assets/uPlot.min.css"));
 }
 
 if (import.meta.main) {
