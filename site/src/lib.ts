@@ -68,10 +68,12 @@ export function staleLabel(latestMonth: string, siteMonth: string): string | nul
 
 /** [before, match, after] for the first case-insensitive occurrence of q; no match → [text, "", ""]. */
 export function splitMatch(text: string, q: string): [string, string, string] {
-  const needle = q.trim().toLowerCase();
-  const at = needle ? text.toLowerCase().indexOf(needle) : -1;
-  if (at < 0) return [text, "", ""];
-  return [text.slice(0, at), text.slice(at, at + needle.length), text.slice(at + needle.length)];
+  const needle = q.trim();
+  // Matched in the text itself: a lower-cased copy can be longer ("İ"), which would shift the match.
+  const hit = needle ? new RegExp(needle.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"), "iu").exec(text) : null;
+  if (!hit) return [text, "", ""];
+  const end = hit.index + hit[0].length;
+  return [text.slice(0, hit.index), hit[0], text.slice(end)];
 }
 
 function marked(text: string, q: string): string {
@@ -123,7 +125,7 @@ export interface ViewState { list: ListParam; page: number; q: string; anime: nu
 /** Reads the view from the address. Most Popular lives at popular/; ?list=popular is its older address. */
 export function parseState(search: string, hash: string, path = ""): ViewState {
   const p = new URLSearchParams(search);
-  const list: ListParam = p.get("list") === "popular" || path.endsWith("/popular/") ? "popular" : "top";
+  const list: ListParam = p.get("list") === "popular" || /\/popular\/(index\.html)?$/.test(path) ? "popular" : "top";
   const rawPage = p.get("page") ?? "";
   const page = /^\d+$/.test(rawPage) && Number(rawPage) >= 1 ? Number(rawPage) : 1;
   const q = (p.get("q") ?? "").trim();
@@ -145,6 +147,10 @@ export function stateToUrl(v: ViewState): string {
 }
 
 export const PER_PAGE = 100;
+
+/** A page button's name for screen readers. Search results sit at their own ranks, so only the whole list gets a range. */
+export const pageLabel = (n: number, q: string) =>
+  q ? `Page ${n}` : `Page ${n}, #${formatNumber((n - 1) * PER_PAGE + 1)} to #${formatNumber(n * PER_PAGE)}`;
 
 export function pageSlice<T>(rows: T[], page: number): { rows: T[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));

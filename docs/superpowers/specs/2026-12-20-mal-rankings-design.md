@@ -373,9 +373,12 @@ RANKINGS
   Members) in large light type, then the charts: **Rank** and **Score** side
   by side at the same size, **Members** full width beneath them and the
   shortest of the three. Rank has two lines (Top Rated solid black, Most
-  Popular dashed grey), a log scale and an inverted axis so #1 is at the top.
+  Popular dashed grey), a log scale and an inverted axis with better ranks at
+  the top. The axis runs from half the anime's best rank (never above #1) to
+  twice its worst, so movement far down the lists still shows.
   Missed or `missing` months show as gaps. A hash with a non-digit or unknown
-  id shows "Anime not found" in the modal with a Close button.
+  id shows "Anime not found" in the modal with a Close button. A file that
+  can't be loaded says so instead, and so does a list that can't be loaded.
 - **Footer:** "Data from MyAnimeList via its API. Not affiliated with
   MyAnimeList." and "Recorded on the 1st of every month".
 - **Before the first run** the table area shows a short "no data yet"

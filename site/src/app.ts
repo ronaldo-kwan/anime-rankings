@@ -4,7 +4,7 @@
 import type { AnimeDetail, ListPage, Meta } from "../../src/builder/build";
 import { drawCharts } from "./charts";
 import {
-  animePath, dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, LIST_NAMES, monthLabel, pageSlice, pageTitle, parseState,
+  animePath, dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, LIST_NAMES, monthLabel, pageLabel, pageSlice, pageTitle, parseState,
   rowsHtml, searchRows, staleLabel, stateToUrl, updatedLabel, type ListParam, type ViewState,
 } from "./lib";
 import { startHeroArt } from "./hero-art";
@@ -22,11 +22,13 @@ const built = document.documentElement.dataset;
 const ROOT = new URL(built.root || "./", location.href);
 let meta: Meta = { month: built.month || null, fetched_at: built.fetched || null };
 const lists = new Map<ListParam, ListPage>();
+const failed = new Set<ListParam>(); // lists whose file couldn't be loaded, as opposed to not loaded yet
 const readUrl = () => parseState(location.search, location.hash, location.pathname);
 let state: ViewState = readUrl();
 let shownKey = "";
 let pageTimer = 0;
 let modalFromHere = false;
+let closing = false; // history.back() is on its way; a second Close must not go back again
 let modalFor: number | "bad" | null = null;
 let chartCleanup: (() => void) | null = null;
 let modalRequest = 0; // bumped on every open and close, so a slow fetch can't draw over a newer view
@@ -41,19 +43,21 @@ function setUrl(next: ViewState, push: boolean) {
   else history.replaceState(null, "", href(next));
 }
 
-async function getJson<T>(path: string): Promise<T | null> {
+/** A data file, or why there is none: "missing" when the site doesn't have it, "failed" when it couldn't be loaded. */
+async function getJson<T extends object>(path: string): Promise<T | "missing" | "failed"> {
   try {
     const r = await fetch(new URL(path, ROOT), { cache: path.startsWith("data/meta.json") ? "no-store" : "default" });
-    return r.ok ? ((await r.json()) as T) : null;
+    return r.ok ? ((await r.json()) as T) : r.status === 404 ? "missing" : "failed";
   } catch {
-    return null;
+    return "failed";
   }
 }
 
 async function loadList(l: ListParam): Promise<ListPage | null> {
   if (!lists.has(l) && meta.fetched_at) {
     const p = await getJson<ListPage>(dataUrl(FILES[l], meta.fetched_at));
-    if (p) lists.set(l, p);
+    if (typeof p === "object") { lists.set(l, p); failed.delete(l); }
+    else failed.add(l);
   }
   return lists.get(l) ?? null;
 }
@@ -87,6 +91,7 @@ function setPager(page: number, pages: number) {
     b.disabled = b.dataset.step === "-1" ? page <= 1 : page >= pages;
   }
   const nums = $("pgnums");
+  const hadFocus = nums.contains(document.activeElement);
   nums.innerHTML = "";
   for (let n = 1; n <= pages; n++) {
     const b = document.createElement("button");
@@ -94,10 +99,11 @@ function setPager(page: number, pages: number) {
     b.className = "pg";
     b.textContent = String(n);
     b.dataset.page = String(n);
-    b.setAttribute("aria-label", `Page ${n}, #${formatNumber((n - 1) * 100 + 1)} to #${formatNumber(n * 100)}`);
+    b.setAttribute("aria-label", pageLabel(n, state.q));
     if (n === page) b.setAttribute("aria-current", "page");
     nums.append(b);
   }
+  if (hadFocus) nums.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true });
 }
 
 const rowsKey = (page: number, rows: ListPage["rows"]) => `${state.list}|${page}|${rows.map(r => r.id).join(",")}`;
@@ -105,7 +111,10 @@ const rowsKey = (page: number, rows: ListPage["rows"]) => `${state.list}|${page}
 function renderRows(mode: Mode) {
   clearTimeout(pageTimer); // a pending page slide must not replay over a list switch or a search
   const list = lists.get(state.list);
-  if (!list) { showListError(); return; }
+  if (!list) {
+    if (failed.has(state.list)) showListError();
+    return; // still loading: whoever is loading it renders it
+  }
   $("empty-clear").hidden = false;
   const found = searchRows(list.rows, state.q);
   const slice = pageSlice(found, state.page);
@@ -213,7 +222,9 @@ function closeModalView() {
 }
 
 function closeModal() {
+  if (closing) return;
   if (modalFromHere) {
+    closing = true;
     history.back();
   } else {
     setUrl({ ...state, anime: null }, false);
@@ -221,12 +232,24 @@ function closeModal() {
   }
 }
 
-function fillNotFound() {
-  $("m-title").textContent = "Anime not found";
+/** The window before its anime has loaded, so nothing from the last one opened is left in it. */
+function blankModal(id: number | "bad") {
+  $("m-title").textContent = "Loading…";
   $("m-asof").textContent = "";
   $("m-en").hidden = true;
-  $("m-link-wrap").hidden = true;
   $("m-cover").innerHTML = "";
+  for (const el of $("m-stats").querySelectorAll(".val")) el.textContent = "\u00a0";
+  $("m-stats").hidden = false;
+  $("m-charts").hidden = false;
+  $("m-link-wrap").hidden = id === "bad";
+  if (id === "bad") return;
+  $<HTMLAnchorElement>("m-link").href = `https://myanimelist.net/anime/${id}`;
+  $<HTMLAnchorElement>("m-page").href = new URL(animePath(id), ROOT).href;
+}
+
+function fillNoHistory(why: "missing" | "failed") {
+  $("m-title").textContent = why === "missing" ? "Anime not found" : "This history couldn't be loaded. Reload the page to try again.";
+  if (why === "missing") $("m-link-wrap").hidden = true;
   $("m-stats").hidden = true;
   $("m-charts").hidden = true;
 }
@@ -242,24 +265,18 @@ async function openModal(id: number | "bad") {
   veil.hidden = false;
   veil.scrollTop = 0;
   document.documentElement.classList.add("modal-open");
-  $("m-title").textContent = "Loading…";
-  $("m-stats").hidden = false;
-  $("m-charts").hidden = false;
-  $("m-link-wrap").hidden = false;
+  blankModal(id);
   $("sheet").focus({ preventScroll: true });
 
-  const d = id === "bad" || !meta.fetched_at ? null : await getJson<AnimeDetail>(dataUrl(`data/anime/${id}.json`, meta.fetched_at));
+  const d = id === "bad" || !meta.fetched_at ? "missing" : await getJson<AnimeDetail>(dataUrl(`data/anime/${id}.json`, meta.fetched_at));
   if (request !== modalRequest) return;
-  if (!d) { fillNotFound(); return; }
+  if (typeof d === "string") { fillNoHistory(d); return; }
 
   const t = displayTitles(d.title, d.title_en);
   $("m-title").textContent = t.main;
   $("m-en").textContent = t.sub ?? "";
   $("m-en").hidden = t.sub === null;
   $("m-asof").textContent = (meta.month && staleLabel(d.latest.month, meta.month)) ?? `As of ${monthLabel(d.latest.month)}`;
-  const link = $<HTMLAnchorElement>("m-link");
-  link.href = `https://myanimelist.net/anime/${d.id}`;
-  $<HTMLAnchorElement>("m-page").href = new URL(animePath(d.id), ROOT).href;
   $("m-cover").innerHTML = d.picture ? `<img src="${escapeHtml(d.picture)}" alt="" width="88" height="124">` : "";
   const img = $("m-cover").querySelector("img");
   img?.addEventListener("error", () => img.remove());
@@ -275,6 +292,7 @@ async function openModal(id: number | "bad") {
 // ── URL changes (Back/Forward, clicked #anime links) ─────────────────
 
 async function syncFromUrl(fromNavigation: boolean) {
+  closing = false;
   const next = readUrl();
   const prev = state;
   state = next;
@@ -355,11 +373,17 @@ function wire() {
 
 async function start() {
   wire();
+  // Before anything loads: keep what was typed while the script was on its way, and never overwrite typing later.
+  const input = $<HTMLInputElement>("title-search");
+  if (state.q === "" && input.value.trim() !== "") setUrl({ ...state, q: input.value.trim(), page: 1 }, false);
+  else input.value = state.q;
+  $("clear").hidden = input.value === "";
   const firstPage = state.list === built.list && state.page === 1 && state.q === "";
   if (!firstPage) $("rows").innerHTML = ""; // the HTML's rows are for another list, page or search
   if (new URLSearchParams(location.search).has("list")) setUrl(state, false); // an older address
   if (state.anime !== null && meta.fetched_at) void openModal(state.anime);
-  meta = (await getJson<Meta>("data/meta.json")) ?? meta;
+  const latest = await getJson<Meta>("data/meta.json");
+  if (typeof latest === "object") meta = latest;
   if (!meta.month || !meta.fetched_at) {
     for (const id of ["switch", "listtop", "table", "pager"]) $(id).hidden = true;
     $("nodata").hidden = false;
@@ -367,15 +391,8 @@ async function start() {
     return;
   }
   $("updated").textContent = updatedLabel(meta.fetched_at);
-  $<HTMLInputElement>("title-search").value = state.q;
-  $("clear").hidden = state.q === "";
   await loadList(state.list);
-  if (!lists.has(state.list)) {
-    $("nodata").hidden = false;
-    $("table").hidden = true;
-    return;
-  }
-  if (firstPage && meta.fetched_at === built.fetched && state.list === built.list && state.page === 1 && state.q === "") {
+  if (firstPage && lists.has(state.list) && meta.fetched_at === built.fetched && state.list === built.list && state.page === 1 && state.q === "") {
     const { rows, pages } = pageSlice(lists.get(state.list)!.rows, 1);
     shownKey = rowsKey(1, rows);
     setPager(1, pages);

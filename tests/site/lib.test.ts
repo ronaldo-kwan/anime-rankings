@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import {
   escapeHtml, displayTitles, movementLabel, monthLabel, formatMembers, formatNumber, dataUrl, rowHtml, staleLabel,
-  parseState, stateToUrl, updatedLabel, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange, movementSpeech,
+  parseState, stateToUrl, updatedLabel, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange, movementSpeech, pageLabel,
 } from "../../site/src/lib";
 import type { ListRow } from "../../src/builder/build";
 
@@ -181,4 +181,20 @@ test("rowHtml shows n/a for a missing rank or score", () => {
   const html = rowHtml({ ...row, number: null, mean: null });
   expect(html).toContain(`<span class="num">n/a</span>`);
   expect(html).toContain(`<span class="score">n/a</span>`);
+});
+
+test("splitMatch marks the right letters after a character that grows in lower case", () => {
+  expect(splitMatch("İstanbul Anime", "anime")).toEqual(["İstanbul ", "Anime", ""]);
+  expect(splitMatch("Fate/stay (TV) [2006]", "(tv) [")).toEqual(["Fate/stay ", "(TV) [", "2006]"]);
+});
+
+test("pageLabel gives the ranks a page covers, but not for search results, whose positions aren't ranks", () => {
+  expect(pageLabel(3, "")).toBe("Page 3, #201 to #300");
+  expect(pageLabel(10, "")).toBe("Page 10, #901 to #1,000");
+  expect(pageLabel(3, "no")).toBe("Page 3");
+});
+
+test("parseState knows Most Popular by its file name too", () => {
+  expect(parseState("", "", "/anime-rankings/popular/index.html").list).toBe("popular");
+  expect(parseState("", "", "/anime-rankings/index.html").list).toBe("top");
 });

@@ -2,10 +2,10 @@
 
 export type XY = [number, number];
 
-/** Rank axis range on a log scale: half the best rank (never below #1) to twice the worst. */
+/** Rank axis range on a log scale: half the best rank (never below #1) to twice the worst (at least #20). */
 export function rankRange(values: Array<number | null>): [number, number] {
   const v = values.filter((x): x is number => x !== null);
-  const lo = Math.max(1, Math.min(...v, 10) / 2);
+  const lo = v.length === 0 ? 5 : Math.max(1, Math.min(...v) / 2);
   const hi = Math.max(...v, 10) * 2;
   return [lo, hi];
 }

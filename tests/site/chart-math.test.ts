@@ -5,7 +5,9 @@ import {
 
 test("rankRange pads the ranks on a log scale and never starts below #1", () => {
   expect(rankRange([1, 95])).toEqual([1, 190]);
-  expect(rankRange([40, 300, null])).toEqual([5, 600]);
+  expect(rankRange([40, 300, null])).toEqual([20, 600]);
+  // Two anime far down the lists still fill the chart: the axis starts near them, not near #1.
+  expect(rankRange([800, 900])).toEqual([400, 1800]);
   expect(rankRange([])).toEqual([5, 20]);
 });
 
