@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-prev="{{prev}}" data-next="{{next}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,26 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../style.css">
 <script type="module" src="../../assets/anime.js"></script>
+<script>
+// Runs before the page is first shown, so it can't wait for the module. When the browser is moving here from another
+// page, the content arrives complete (.arrived) and slides the way the two anime sit in the list (data-dir).
+addEventListener("pagereveal", (e) => {
+  const page = document.documentElement;
+  delete page.dataset.dir;
+  if (!e.viewTransition) return;
+  page.classList.add("arrived");
+  const from = window.navigation?.activation?.from?.url ?? document.referrer;
+  const cameFrom = (id) => id !== "" && from === new URL("../" + id + "/", location.href).href;
+  let dir = cameFrom(page.dataset.prev) ? "next" : cameFrom(page.dataset.next) ? "prev" : "";
+  try {
+    const [rel, to] = (sessionStorage.getItem("turn") ?? "").split(" ");
+    sessionStorage.removeItem("turn");
+    if (to === location.href) dir = rel;
+  } catch {} // storage is blocked: the neighbours above are enough for most pages
+  if (dir) page.dataset.dir = dir;
+});
+</script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":".nb a"},"eagerness":"moderate"}]}</script>
 <script type="application/ld+json">{{jsonld}}</script>
 </head>
 <body>

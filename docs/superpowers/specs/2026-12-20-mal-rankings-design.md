@@ -379,6 +379,12 @@ RANKINGS
   Missed or `missing` months show as gaps. A hash with a non-digit or unknown
   id shows "Anime not found" in the modal with a Close button. A file that
   can't be loaded says so instead, and so does a list that can't be loaded.
+- **Moving between anime pages:** next and previous slide the way the list's
+  pages do (Back and Forward too), with the header staying put. The browser
+  keeps the old page up until the new one is ready (cross-document view
+  transitions), and Chrome and Edge load the next page when the visitor points
+  at its link. Going between a list and an anime's page fades. Browsers without
+  the feature, and visitors with reduced motion, change pages without it.
 - **Footer:** "Data from MyAnimeList via its API. Not affiliated with
   MyAnimeList." and "Recorded on the 1st of every month".
 - **Before the first run** the table area shows a short "no data yet"

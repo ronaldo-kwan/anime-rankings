@@ -242,6 +242,18 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
   .li-in-l{animation:inFromL .62s cubic-bezier(.16,1,.3,1) both}
   @media (min-width:901px){.table{overflow-x:clip}}
 
+  /* Going to or from an anime's page: the browser keeps the old page up until the new one is ready, then fades between
+     them. Next and previous anime slide like the list's pages do, under a header that stays put. */
+  @view-transition{navigation:auto}
+  .top{view-transition-name:site-top}
+  .arrived :is(.rise,.fade){animation:none}
+  ::view-transition{background:#ffffff}
+  html[data-dir]::view-transition-old(root),html[data-dir]::view-transition-new(root){mix-blend-mode:normal}
+  html[data-dir="next"]::view-transition-old(root){animation:outToL .34s cubic-bezier(.7,0,.84,0) both}
+  html[data-dir="prev"]::view-transition-old(root){animation:outToR .34s cubic-bezier(.7,0,.84,0) both}
+  html[data-dir="next"]::view-transition-new(root){animation:inFromR .62s cubic-bezier(.16,1,.3,1) .22s both}
+  html[data-dir="prev"]::view-transition-new(root){animation:inFromL .62s cubic-bezier(.16,1,.3,1) .22s both}
+
   /* Charts draw from left to right. */
   @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
   .plot.reveal .data{animation:reveal 1.4s cubic-bezier(.65,0,.35,1) var(--d,0s) both}

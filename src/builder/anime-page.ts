@@ -30,8 +30,8 @@ const monthRow = (p: SeriesPoint) =>
   [rankText(p.rank), rankText(p.popularity), scoreText(p.mean), p.members === null ? "n/a" : formatNumber(p.members)].map((v) => `<td>${v}</td>`).join("") +
   `</tr>`;
 
-/** Links to the anime above and below in Top Rated, or in Most Popular when it's only on that list. */
-function neighbours(id: number, d: SiteData): string {
+/** The anime above and below in Top Rated, or in Most Popular when it's only on that list: links to them and their ids. */
+function neighbours(id: number, d: SiteData): { html: string; prev: string; next: string } {
   for (const [name, page] of [[LIST_NAMES.top, d.topRated], [LIST_NAMES.popular, d.mostPopular]] as const) {
     const at = page?.rows.findIndex((r) => r.id === id) ?? -1;
     if (!page || at < 0) continue;
@@ -39,9 +39,12 @@ function neighbours(id: number, d: SiteData): string {
       const r = page.rows[i];
       return r ? `<a rel="${rel}" href="../${r.id}/"><span class="lbl">${rankText(r.number)} in ${name}</span><span class="nb-t">${escapeHtml(r.title)}</span></a>` : "<span></span>";
     };
-    return `<nav class="nb" aria-label="Next to it in ${name}">${link(at - 1, "prev")}${link(at + 1, "next")}</nav>`;
+    return {
+      html: `<nav class="nb" aria-label="Next to it in ${name}">${link(at - 1, "prev")}${link(at + 1, "next")}</nav>`,
+      prev: String(page.rows[at - 1]?.id ?? ""), next: String(page.rows[at + 1]?.id ?? ""),
+    };
   }
-  return "";
+  return { html: "", prev: "", next: "" };
 }
 
 /** The template (site/anime.html) filled in for one anime. */
@@ -51,6 +54,7 @@ export function renderAnimePage(template: string, a: AnimeDetail, d: SiteData): 
   const mal = `https://myanimelist.net/anime/${a.id}`;
   const title = `${main}${sub ? ` (${sub})` : ""}: MyAnimeList rank and score history`;
   const summary = animeSummary(a);
+  const beside = neighbours(a.id, d);
   const jsonld = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -87,7 +91,9 @@ export function renderAnimePage(template: string, a: AnimeDetail, d: SiteData): 
     score: scoreText(a.latest.mean),
     members: formatMembers(a.latest.members),
     months: [...a.series].reverse().map(monthRow).join(""),
-    neighbours: neighbours(a.id, d),
+    neighbours: beside.html,
+    prev: beside.prev,
+    next: beside.next,
     data: scriptJson(a),
   });
 }

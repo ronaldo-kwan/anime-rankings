@@ -71,3 +71,37 @@ test("the page carries the data its charts need, and MAL's text can't break out 
   expect(json(html, "json").title).toBe(nasty);
   expect(json(html, "ld\\+json").about.name).toBe(nasty);
 });
+
+/** Runs the page's own arrival script as if the visitor came to anime `id` from `from`; turn is what the last click stored. */
+function arrive(id: number, from: string, turn: string | null = null, transition: object | null = {}) {
+  const html = page(id);
+  const attr = (n: string) => html.match(new RegExp(`<html[^>]* data-${n}="(\\d*)"`))?.[1];
+  const dataset: Record<string, string | undefined> = { prev: attr("prev"), next: attr("next"), dir: "left over" };
+  const classes = new Set<string>();
+  let handler: (e: object) => void = () => { throw new Error("no pagereveal handler"); };
+  const script = html.slice(0, html.indexOf("</head>")).match(/<script>([\s\S]*?)<\/script>/)![1]!;
+  new Function("addEventListener", "document", "window", "location", "sessionStorage", script)(
+    (type: string, f: typeof handler) => { if (type === "pagereveal") handler = f; },
+    { documentElement: { dataset, classList: { add: (c: string) => classes.add(c) } }, referrer: from },
+    { navigation: { activation: { from: { url: from } } } },
+    new URL(`${SITE_URL}anime/${id}/`),
+    { getItem: () => turn, removeItem() {} },
+  );
+  handler({ viewTransition: transition });
+  return { dir: dataset.dir, arrived: classes.has("arrived") };
+}
+
+test("moving between neighbours slides the way they sit in the list, Back and Forward included", () => {
+  expect(arrive(5, `${SITE_URL}anime/1/`)).toEqual({ dir: "next", arrived: true });
+  expect(arrive(5, `${SITE_URL}anime/3/`)).toEqual({ dir: "prev", arrived: true });
+  expect(arrive(1, SITE_URL)).toEqual({ dir: undefined, arrived: true });
+});
+
+test("a clicked next or previous link decides the way when the two pages follow different lists", () => {
+  expect(arrive(9, `${SITE_URL}anime/3/`, `next ${SITE_URL}anime/9/`).dir).toBe("next");
+  expect(arrive(9, `${SITE_URL}anime/3/`, `next ${SITE_URL}anime/1/`).dir).toBeUndefined(); // left from another click
+});
+
+test("without a transition (reduced motion, or a page opened directly) the page enters as usual", () => {
+  expect(arrive(5, `${SITE_URL}anime/1/`, null, null)).toEqual({ dir: undefined, arrived: false });
+});
