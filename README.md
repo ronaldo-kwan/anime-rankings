@@ -72,7 +72,7 @@ Requires [Bun](https://bun.sh) (version pinned in [`.bun-version`](./.bun-versio
 git clone https://github.com/ronaldo-kwan/anime-rankings.git
 cd anime-rankings
 bun install
-bun test             # 143 tests, never touch the live API
+bun test             # never touches the live API
 bun run build        # build the site into dist/ from data/snapshots/
 bun run serve        # preview at http://localhost:4173
 ```

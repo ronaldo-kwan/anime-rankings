@@ -318,7 +318,7 @@ ANIME                                                   Updated 1 Jan 2027
 RANKINGS
 /MONTHLY
             MyAnimeList's top 1,000, recorded every month…
-            Top Rated                                   (line drawing)
+            Top Rated                                   (watch party drawing)
             ( Top Rated | Most Popular )   ← switch
 
   🔍 Search anime titles ______________          ← Previous    Next →
@@ -333,8 +333,14 @@ RANKINGS
 - **Header:** small stacked wordmark "ANIME / RANKINGS / /MONTHLY" in grey,
   top right "Updated <date of fetched_at>".
 - **Hero:** a one-line intro, the current list's name in very large light
-  type, and beside it a small black line drawing (a rising line with dots and
-  a twinkling star) that draws itself on load.
+  type, and beside it the **watch party** drawing (chosen by the owner,
+  2026-12-22): two friends, one standing with a mug and one on a stool with
+  popcorn, watch a rank line climb on an old television and cheer when it
+  peaks. Black ink on white in the spirit of Hello Monday's illustrations,
+  with original characters. `site/src/hero-rig.ts` works out each frame and
+  `site/src/hero-art.ts` paints it on a canvas, so no image file ships. Up to
+  640 px wide the drawing sits above the text; it is hidden from screen
+  readers because it is decoration.
 - **List switch:** a pill switch "Top Rated | Most Popular" with a black thumb
   that slides to the chosen side (chosen label white). Switching replaces the
   headline, resets to page 1 and clears nothing else.
@@ -378,7 +384,7 @@ RANKINGS
 and soft settle):
 
 - **Load:** header and intro fade in, the headline rises from behind a mask,
-  the line drawing draws itself, rows rise in one after another (stagger
+  the drawing fades in, rows rise in one after another (stagger
   capped at the first dozen rows).
 - **Scrolling:** smoothed wheel scrolling like Lenis, written in-house (no
   library): the wheel sets a target and each frame the page covers a fixed
@@ -388,8 +394,12 @@ and soft settle):
   the page; it is off while the modal is open. Scroll-linked effects (CSS
   scroll-driven animations, progressive enhancement): rows rise in from
   about 90 px below as they enter, covers drift slightly behind their rows,
-  the hero drifts up and fades, the line drawing lags, and a 2 px progress
+  the hero drifts up and fades, the drawing lags, and a 2 px progress
   line fills across the top.
+- **Header drawing:** a 7-second loop at 12 ticks a second, each drawing made
+  from a pose with a slight seeded wobble so it looks redrawn by hand. It
+  pauses off screen and in hidden tabs. With reduced motion it is a still
+  picture of the cheer.
 - **Page change** (after Hello Monday's sidebar menu): the current rows slide
   out together (≈0.34 s, accelerating, fading), the view glides to the top
   of the list, then the new page's rows slide in from 512 px away while

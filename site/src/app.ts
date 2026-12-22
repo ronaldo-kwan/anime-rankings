@@ -6,6 +6,7 @@ import {
   dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, monthLabel, pageSlice, parseState, rowHtml,
   searchRows, staleLabel, stateToUrl, type ListParam, type ViewState,
 } from "./lib";
+import { startHeroArt } from "./hero-art";
 import { startSmoothScroll } from "./smooth-scroll";
 
 const NAMES: Record<ListParam, string> = { top: "Top Rated", popular: "Most Popular" };
@@ -27,6 +28,7 @@ let chartCleanup: (() => void) | null = null;
 let modalRequest = 0; // bumped on every open and close, so a slow fetch can't draw over a newer view
 let lastRowFocus: number | null = null;
 const scroller = startSmoothScroll(() => !$("veil").hidden);
+startHeroArt($<HTMLCanvasElement>("hero-art"));
 
 /** The URL for a state; defaults are left out, and a bare "?" is dropped. */
 function href(v: ViewState): string {

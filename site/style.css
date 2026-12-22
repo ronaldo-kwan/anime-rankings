@@ -21,12 +21,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .updated{margin:0;font-size:13px;line-height:1.5;color:var(--grey);text-align:right}
 
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:104px 0 80px}
-.hero-text{display:flex;flex-direction:column;gap:22px;min-width:0}
+.hero-text{flex:none;max-width:100%;display:flex;flex-direction:column;gap:22px;min-width:0}
 .intro{margin:0;font-size:15px;max-width:44ch}
 .headline{margin:0;font-weight:300;font-size:clamp(48px,9vw,88px);line-height:1;letter-spacing:-.035em}
 .mask{display:inline-block;overflow:hidden;padding-bottom:.14em;vertical-align:bottom}
 .word{display:inline-block}
-.drawing{flex:none}
+/* The drawing is taller than the text beside it, so it reaches up into the space above. */
+.drawing{flex:0 1 490px;min-width:0;margin-top:-105px}
+.drawing canvas{display:block;width:100%;height:auto;aspect-ratio:500/332}
 
 .switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:340px;max-width:100%;padding:4px;margin-top:10px;border:1px solid var(--ink);border-radius:999px}
 .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--ink)}
@@ -148,7 +150,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
   .t{font-size:16px}
   .page{padding:24px 20px 48px}
   .hero{padding:56px 0 48px}
-  .drawing{display:none}
+  .drawing{margin-top:-40px}
   .sheet{padding:24px}
   .veil{padding:16px 12px}
   .m-head{flex-wrap:wrap}
@@ -158,15 +160,18 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
   .pager{justify-content:center}
 }
 
+/* Phones: the drawing sits above the text. */
+@media (max-width:640px){
+  .hero{flex-direction:column;align-items:flex-start;gap:28px;padding-top:28px}
+  .drawing{order:-1;flex:none;width:100%;max-width:320px;margin-top:0}
+}
+
 /* Motion: everything below runs only when the visitor hasn't asked for reduced motion. */
 @media (prefers-reduced-motion: no-preference){
   @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   @keyframes fade{from{opacity:0}to{opacity:1}}
   @keyframes wordUp{from{transform:translateY(110%)}to{transform:none}}
   @keyframes sheetIn{from{opacity:0;transform:translateY(40px) scale(.98)}to{opacity:1;transform:none}}
-  @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-  @keyframes popIn{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
-  @keyframes twinkle{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(45deg) scale(1.25)}}
   @keyframes enter{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
   .rise{animation:rise .8s var(--ease) both}
   .fade{animation:fade .6s ease both}
@@ -174,9 +179,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
   .word.again{animation:none}
   .veil:not([hidden]){animation:fade .45s ease both}
   .sheet{animation:sheetIn .8s var(--ease) .05s both}
-  .draw{animation:draw 1.6s cubic-bezier(.65,0,.35,1) both}
-  .dot{transform-box:fill-box;transform-origin:center;animation:popIn .6s var(--ease) both}
-  .star{transform-box:fill-box;transform-origin:center;animation:popIn .6s var(--ease) 2s both,twinkle 3.2s ease-in-out 2.6s infinite}
   .thumb{transition:transform .6s var(--ease)}
   .swbtn{transition:color .4s ease}
   .row::before{transition:transform .7s var(--ease)}
@@ -223,7 +225,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
     .hero{animation:heroAway linear both;animation-timeline:scroll(root);animation-range:0px 560px}
     @keyframes heroAway{to{opacity:.12;transform:translateY(-72px)}}
     .drawing{animation:drawingDrift linear both;animation-timeline:scroll(root);animation-range:0px 640px}
-    @keyframes drawingDrift{to{transform:translateY(96px) rotate(6deg)}}
+    @keyframes drawingDrift{to{transform:translateY(48px)}}
+    @media (max-width:640px){.drawing{animation:none}}
     .row{animation:rowIn linear both;animation-timeline:view();animation-range:entry 0% entry 80%}
     @keyframes rowIn{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
     .cover{animation:coverLag linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
