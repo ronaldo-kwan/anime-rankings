@@ -33,7 +33,8 @@ test("rowHtml marks the English title when only it matches", () => {
 
 test("rowHtml links to the anime and shows the numbers", () => {
   const html = rowHtml(row);
-  expect(html).toContain(`href="#anime-5114"`);
+  expect(html).toContain(`href="./anime/5114/"`);
+  expect(rowHtml(row, "", "../")).toContain(`href="../anime/5114/"`);
   expect(html).toContain("#2");
   expect(html).toContain("9.10");
   expect(html).toContain("3.4M");

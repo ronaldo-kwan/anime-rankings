@@ -28,6 +28,7 @@ Everything runs on GitHub. A scheduled workflow collects the data through MyAnim
 - **Two lists, one page:** switch between Top Rated and Most Popular, 100 anime per page.
 - **Search** across Japanese and English titles, with matches highlighted.
 - **History for every anime:** rank in both lists, score and members, month by month.
+- **A page for every anime,** with its own link to share, charts and month-by-month table.
 - **Month-on-month movement:** ▲/▼ against the previous month, plus `NEW` entries.
 - **Shareable state:** the list, page, search and open anime all live in the URL.
 - **Continuous history:** once an anime enters either list it keeps being recorded, even after it drops out.
@@ -84,7 +85,7 @@ src/collector/   MyAnimeList client, list validation and the monthly run
 src/builder/     snapshots → site data (movement, histories)
 src/report/      the monthly review issue for deleted anime
 src/remove/      manual removal of anime MyAnimeList deleted
-site/            the page: HTML, CSS, TypeScript, fonts
+site/            page templates (lists and anime), CSS, TypeScript, fonts
 scripts/         site build, local preview, workflow helpers
 data/            monthly snapshots and run status
 ```

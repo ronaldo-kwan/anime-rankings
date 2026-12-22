@@ -11,6 +11,8 @@ function stubRoot() {
   mkdirSync(join(root, "site/src"), { recursive: true });
   mkdirSync(join(root, "site/fonts"), { recursive: true });
   writeFileSync(join(root, "site/index.html"), "<!doctype html><title>x</title>");
+  writeFileSync(join(root, "site/anime.html"), "<!doctype html><title>{{title}}</title>");
+  writeFileSync(join(root, "site/src/anime.ts"), "console.log(2);");
   writeFileSync(join(root, "site/style.css"), "body{}");
   writeFileSync(join(root, "site/fonts/LICENSE"), "Apache");
   mkdirSync(join(root, "site/public"), { recursive: true });
@@ -28,7 +30,8 @@ test("buildSite produces the page, assets, fonts and data from two snapshots", a
   const out = join(root, "dist");
   await buildSite(root, out);
   for (const f of ["index.html", "style.css", "fonts/LICENSE", "favicon.svg", "og.jpg", "assets/app.js",
-    "data/meta.json", "data/top-rated.json", "data/most-popular.json", "data/anime/1.json", "data/anime/2.json"]) {
+    "data/meta.json", "data/top-rated.json", "data/most-popular.json", "data/anime/1.json", "data/anime/2.json",
+    "assets/anime.js", "anime/1/index.html", "anime/2/index.html"]) {
     expect(existsSync(join(out, f))).toBe(true);
   }
   expect(readFileSync(join(out, "assets/app.js"), "utf8")).not.toContain(": number");

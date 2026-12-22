@@ -125,6 +125,7 @@ anime-rankings/
   site/                 static HTML/CSS + small TypeScript files, bundled
                         by `bun build` at deploy (no framework)
     index.html          the one page: both lists, search, pages, modal
+    anime.html          template for each anime's own page (anime/<mal_id>/)
                         ([popular/]?page=N&q=…#anime-<mal_id>)
     fonts/              self-hosted Roboto (web TTFs) + its licence (OFL.txt)
   data/snapshots/       one JSON file per month: YYYY-MM.json (source of truth)
@@ -602,11 +603,24 @@ for each list so search engines don't depend on JavaScript
 - **Per page:** its own title, description (with the month and the leading
   titles), canonical address, share tags and structured data
   (`CollectionPage` with the first 100 titles, linking to MAL).
-- **`sitemap.xml`** lists both pages with the date of the data. There is no
+- **`sitemap.xml`** lists both pages and every anime with the date of the data. There is no
   `robots.txt`, because crawlers only read it at the domain's root, which this
   repo doesn't control.
 - Page, search and open-anime addresses count as the same page as their list.
-  Anime have no pages of their own, so they can't appear in search results.
+- **A page for each anime** at `anime/<mal_id>/` (added 2026-12-22, owner's
+  decision), written by `src/builder/anime-page.ts` from `site/anime.html` for
+  every anime in the data: cover, titles, a sentence with the latest numbers
+  and the change since the first recorded month, the four numbers, the three
+  charts, a month-by-month table, and links to the anime above and below it in
+  its list. Its title, description, canonical address, share picture (the
+  cover) and structured data are its own. No MAL score is marked up as a
+  rating, because it isn't this site's rating to claim.
+- **The modal stays the way to read history from the list.** Rows are real
+  links to the anime's page, but a plain click opens the modal; opening in a
+  new tab, or having no JavaScript, goes to the page. The modal has an "Open
+  full page" link. Old `#anime-<mal_id>` links still open the modal.
+- Pages are rebuilt from the data on every deploy, so a removed anime's page
+  goes away with it.
 
 ## Decided by owner
 

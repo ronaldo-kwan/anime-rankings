@@ -4,7 +4,7 @@
 import type { AnimeDetail, ListPage, Meta } from "../../src/builder/build";
 import { drawCharts } from "./charts";
 import {
-  dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, LIST_NAMES, monthLabel, pageSlice, pageTitle, parseState,
+  animePath, dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, LIST_NAMES, monthLabel, pageSlice, pageTitle, parseState,
   rowsHtml, searchRows, staleLabel, stateToUrl, updatedLabel, type ListParam, type ViewState,
 } from "./lib";
 import { startHeroArt } from "./hero-art";
@@ -122,7 +122,7 @@ function renderRows(mode: Mode) {
   const step = mode === "next" || mode === "prev" ? 18 : mode === "search" ? 30 : 40;
   const cap = mode === "next" || mode === "prev" ? 20 : 12;
 
-  $("rows").innerHTML = rowsHtml(slice.rows, state.q, { cls, step, cap });
+  $("rows").innerHTML = rowsHtml(slice.rows, state.q, { cls, step, cap }, ROOT.href);
 
   const status = $("status");
   const empty = state.q !== "" && found.length === 0;
@@ -259,6 +259,7 @@ async function openModal(id: number | "bad") {
   $("m-asof").textContent = (meta.month && staleLabel(d.latest.month, meta.month)) ?? `As of ${monthLabel(d.latest.month)}`;
   const link = $<HTMLAnchorElement>("m-link");
   link.href = `https://myanimelist.net/anime/${d.id}`;
+  $<HTMLAnchorElement>("m-page").href = new URL(animePath(d.id), ROOT).href;
   $("m-cover").innerHTML = d.picture ? `<img src="${escapeHtml(d.picture)}" alt="" width="88" height="124">` : "";
   const img = $("m-cover").querySelector("img");
   img?.addEventListener("error", () => img.remove());
@@ -299,16 +300,28 @@ async function syncFromUrl(fromNavigation: boolean) {
 
 // ── Wiring ───────────────────────────────────────────────────────────
 
+/** Leave these clicks to the browser, so "open in a new tab" works. */
+const newTab = (e: MouseEvent) => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
+
 function wire() {
   $("switch").addEventListener("click", e => {
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(".swbtn");
-    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work
+    if (!a || newTab(e)) return;
     e.preventDefault();
     void switchList(a.dataset.list as ListParam);
   });
   // Relative links would break once switching lists has changed the address.
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
-  for (const a of [icon, $<HTMLAnchorElement>("home"), ...$("switch").querySelectorAll("a")]) a.href = a.href;
+  for (const a of [icon, $<HTMLAnchorElement>("home"), ...$("switch").querySelectorAll("a"), ...$("rows").querySelectorAll<HTMLAnchorElement>("a.row")]) a.href = a.href;
+  // A row links to the anime's own page, but a plain click opens its history here.
+  $("rows").addEventListener("click", e => {
+    const id = Number((e.target as HTMLElement).closest<HTMLAnchorElement>("a.row")?.dataset.id);
+    if (!id || newTab(e)) return;
+    e.preventDefault();
+    setUrl({ ...state, anime: id }, true);
+    modalFromHere = true;
+    void openModal(id);
+  });
   document.addEventListener("click", e => {
     const t = e.target as HTMLElement;
     const step = t.closest<HTMLButtonElement>("[data-step]");

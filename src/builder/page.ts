@@ -1,7 +1,7 @@
 // Fills the page template for each list at build time, so search engines, link previews and visitors on slow
 // connections get the current titles without waiting for JavaScript. The script then takes over the same rows.
 import {
-  escapeHtml, formatNumber, LIST_NAMES, listPath, monthLabel, pageTitle, PER_PAGE, rowsHtml, updatedLabel, type ListParam,
+  animePath, escapeHtml, formatNumber, LIST_NAMES, listPath, monthLabel, pageTitle, PER_PAGE, rowsHtml, updatedLabel, type ListParam,
 } from "../../site/src/lib";
 import type { ListPage, SiteData } from "./build";
 
@@ -9,8 +9,20 @@ export const SITE_URL = "https://ronaldo-kwan.github.io/anime-rankings/";
 export const LISTS: ListParam[] = ["top", "popular"];
 
 const pageOf = (list: ListParam, d: SiteData): ListPage | null => (list === "top" ? d.topRated : d.mostPopular);
-const longMonth = (month: string) =>
+export const longMonth = (month: string) =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** JSON for a script element: a title can't close the element. */
+export const scriptJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+
+/** Puts values into a template's {{placeholders}}; one the build doesn't know is an error. */
+export function fill(template: string, file: string, values: Record<string, string>): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+    const v = values[key];
+    if (v === undefined) throw new Error(`${file} uses {{${key}}}, which the build doesn't know`);
+    return v;
+  });
+}
 
 /** What a search result shows under the title: about 160 characters, with only as many titles as fit. */
 function describe(list: ListParam, page: ListPage | null): string {
@@ -31,7 +43,7 @@ function describe(list: ListParam, page: ListPage | null): string {
 function structuredData(list: ListParam, d: SiteData, description: string): string {
   const page = pageOf(list, d);
   const url = SITE_URL + listPath(list);
-  const json = JSON.stringify({
+  return scriptJson({
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "@id": url,
@@ -54,7 +66,6 @@ function structuredData(list: ListParam, d: SiteData, description: string): stri
         }
       : {}),
   });
-  return json.replace(/</g, "\\u003c"); // a title can't close the script element
 }
 
 /** The template (site/index.html) filled in for one list. */
@@ -63,7 +74,7 @@ export function renderPage(template: string, list: ListParam, d: SiteData): stri
   const root = list === "top" ? "./" : "../";
   const description = describe(list, page);
   const current = (l: ListParam) => (l === list ? ` aria-current="page"` : "");
-  const values: Record<string, string> = {
+  return fill(template, "site/index.html", {
     root,
     list,
     month: d.meta.month ?? "",
@@ -79,17 +90,17 @@ export function renderPage(template: string, list: ListParam, d: SiteData): stri
     topcurrent: current("top"),
     popularcurrent: current("popular"),
     vs: page?.compared_to ? `vs ${monthLabel(page.compared_to)}` : "vs last month",
-    rows: page ? rowsHtml(page.rows.slice(0, PER_PAGE), "", { cls: "li-enter", step: 40, cap: 12 }) : "",
-  };
-  return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
-    const v = values[key];
-    if (v === undefined) throw new Error(`site/index.html uses {{${key}}}, which the build doesn't know`);
-    return v;
+    rows: page ? rowsHtml(page.rows.slice(0, PER_PAGE), "", { cls: "li-enter", step: 40, cap: 12 }, root) : "",
   });
 }
 
+/** Both lists and every anime. An anime with no record for the latest month gets no date, as nothing on it is new. */
 export function sitemap(d: SiteData): string {
   const day = d.meta.fetched_at?.slice(0, 10);
-  const urls = LISTS.map((l) => `  <url><loc>${SITE_URL}${listPath(l)}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`);
+  const entry = (path: string, dated: boolean) => `  <url><loc>${SITE_URL}${path}</loc>${day && dated ? `<lastmod>${day}</lastmod>` : ""}</url>`;
+  const urls = [
+    ...LISTS.map((l) => entry(listPath(l), true)),
+    ...[...d.anime.values()].map((a) => entry(animePath(a.id), a.latest.month === d.meta.month)),
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }

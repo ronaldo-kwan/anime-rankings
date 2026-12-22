@@ -63,6 +63,12 @@ test("the sitemap lists both pages with the date the data was fetched", () => {
   expect(sitemap(buildSiteData([]))).not.toContain("lastmod");
 });
 
+test("the sitemap lists every anime's page, and the lists link to them", () => {
+  expect(sitemap(data).match(/<loc>[^<]*\/anime\/\d+\/<\/loc>/g)).toHaveLength(150);
+  expect(top).toContain(`href="./anime/1/"`);
+  expect(popular).toContain(`href="../anime/150/"`);
+});
+
 test("the home page keeps Google's verification tag, which Search Console needs to stay verified", () => {
   expect(top).toMatch(/<head>[\s\S]*<meta name="google-site-verification" content="[\w-]{43}">[\s\S]*<\/head>/);
 });

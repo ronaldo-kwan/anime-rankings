@@ -83,8 +83,11 @@ function moveClass(m: Movement): string {
   return m.kind === "up" ? "mv up" : m.kind === "down" ? "mv down" : m.kind === "new" || m.kind === "new_to_list" ? "mv new" : "mv";
 }
 
-/** One list row. Every piece of MAL text goes through escapeHtml; q's first match is wrapped in <mark class="hit">. */
-export function rowHtml(row: ListRow, q = ""): string {
+/** Each anime's own page, relative to the site's root. */
+export const animePath = (id: number) => `anime/${id}/`;
+
+/** One list row, linking to the anime's page under root. Every piece of MAL text goes through escapeHtml; q's first match is wrapped in <mark class="hit">. */
+export function rowHtml(row: ListRow, q = "", root = "./"): string {
   const t = displayTitles(row.title, row.title_en);
   const mainHit = splitMatch(t.main, q)[1] !== "";
   const main = marked(t.main, q);
@@ -94,7 +97,7 @@ export function rowHtml(row: ListRow, q = ""): string {
     : "";
   const spoken = `${row.number === null ? "Unranked" : `#${formatNumber(row.number)}`}, ${t.main}${t.sub === null ? "" : `, ${t.sub}`}. ` +
     `${row.mean === null ? "No score" : `Score ${row.mean.toFixed(2)}`}, ${formatMembers(row.members)} members, ${movementSpeech(row.movement)}`;
-  return `<a class="row" href="#anime-${row.id}" data-id="${row.id}" aria-label="${escapeHtml(spoken)}">` +
+  return `<a class="row" href="${escapeHtml(root)}${animePath(row.id)}" data-id="${row.id}" aria-label="${escapeHtml(spoken)}">` +
     `<span class="num">${row.number === null ? "n/a" : `#${formatNumber(row.number)}`}</span>` +
     `<span class="anime"><span class="cover">${cover}</span>` +
     `<span class="titles"><span class="t">${main}</span>${sub}</span></span>` +
@@ -105,9 +108,9 @@ export function rowHtml(row: ListRow, q = ""): string {
 }
 
 /** Rows as list items; cls is the entrance animation, each row step ms after the one above up to row cap. */
-export function rowsHtml(rows: ListRow[], q: string, { cls, step, cap }: { cls: string; step: number; cap: number }): string {
+export function rowsHtml(rows: ListRow[], q: string, { cls, step, cap }: { cls: string; step: number; cap: number }, root = "./"): string {
   return rows.map((r, i) =>
-    `<li class="${cls}" style="animation-delay:${cls ? Math.min(i, cap) * step : 0}ms">${rowHtml(r, q)}</li>`).join("");
+    `<li class="${cls}" style="animation-delay:${cls ? Math.min(i, cap) * step : 0}ms">${rowHtml(r, q, root)}</li>`).join("");
 }
 
 export type ListParam = "top" | "popular";

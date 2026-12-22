@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Anime Rankings">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{image}}">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../style.css">
+<script type="module" src="../../assets/anime.js"></script>
+<script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<div class="page">
+  <header class="top fade" style="animation-delay:.05s">
+    <a class="wordmark" href="../../">Anime<br>Rankings<br>/Monthly</a>
+    <p class="updated">{{updated}}</p>
+  </header>
+
+  <main>
+    <div class="a-head">
+      <span class="a-cover rise" style="animation-delay:.12s">{{cover}}</span>
+      <div class="a-titles rise" style="animation-delay:.18s">
+        <p class="a-back"><a href="../../">All rankings</a></p>
+        <h1 class="a-title">{{name}}</h1>
+        {{english}}
+        <p class="a-sum">{{summary}}</p>
+        <p class="m-link"><a href="{{mal}}" rel="noopener">View on MyAnimeList</a></p>
+      </div>
+    </div>
+    <div class="m-stats">
+      <div class="rise" style="animation-delay:.25s"><div class="lbl">Top Rated</div><div class="val">{{rank}}</div></div>
+      <div class="rise" style="animation-delay:.31s"><div class="lbl">Most Popular</div><div class="val">{{popularity}}</div></div>
+      <div class="rise" style="animation-delay:.37s"><div class="lbl">Score</div><div class="val">{{score}}</div></div>
+      <div class="rise" style="animation-delay:.43s"><div class="lbl">Members</div><div class="val">{{members}}</div></div>
+    </div>
+    <div class="m-charts a-charts" id="charts">
+      <figure class="chart rise" style="animation-delay:.45s"><figcaption>Rank <span>(log scale, #1 at top)</span></figcaption><div class="plot" data-chart="rank" style="--d:.75s"></div></figure>
+      <figure class="chart rise" style="animation-delay:.53s"><figcaption>Score</figcaption><div class="plot" data-chart="score" style="--d:.85s"></div></figure>
+      <figure class="chart wide rise" style="animation-delay:.61s"><figcaption>Members</figcaption><div class="plot" data-chart="members" style="--d:1s"></div></figure>
+    </div>
+
+    <h2 class="a-h2">Month by month</h2>
+    <div class="months-wrap" role="region" aria-label="Month by month" tabindex="0">
+      <table class="months">
+        <thead><tr><th scope="col">Month</th><th scope="col">Top Rated</th><th scope="col">Most Popular</th><th scope="col">Score</th><th scope="col">Members</th></tr></thead>
+        <tbody>{{months}}</tbody>
+      </table>
+    </div>
+    {{neighbours}}
+  </main>
+
+  <footer class="foot">
+    <span>Data from MyAnimeList via its API. Not affiliated with MyAnimeList.</span>
+    <span>Recorded on the 1st of every month</span>
+  </footer>
+</div>
+<script type="application/json" id="anime-data">{{data}}</script>
+</body>
+</html>
