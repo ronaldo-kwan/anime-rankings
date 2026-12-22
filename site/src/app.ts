@@ -1,15 +1,15 @@
 // The one page: both lists with a switch, title search, pages of 100 and the history modal.
-// State lives in the URL (?list=…&page=…&q=…#anime-<id>) so links and the Back button work.
+// State lives in the URL (popular/?page=…&q=…#anime-<id>) so links and the Back button work. The build puts the
+// first page of rows in the HTML (src/builder/page.ts); when they're the ones to show, they're kept as they are.
 import type { AnimeDetail, ListPage, Meta } from "../../src/builder/build";
 import { drawCharts } from "./charts";
 import {
-  dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, monthLabel, pageSlice, parseState, rowHtml,
-  searchRows, staleLabel, stateToUrl, type ListParam, type ViewState,
+  dataUrl, displayTitles, escapeHtml, formatMembers, formatNumber, LIST_NAMES, monthLabel, pageSlice, pageTitle, parseState,
+  rowsHtml, searchRows, staleLabel, stateToUrl, updatedLabel, type ListParam, type ViewState,
 } from "./lib";
 import { startHeroArt } from "./hero-art";
 import { startSmoothScroll } from "./smooth-scroll";
 
-const NAMES: Record<ListParam, string> = { top: "Top Rated", popular: "Most Popular" };
 const FILES: Record<ListParam, string> = { top: "data/top-rated.json", popular: "data/most-popular.json" };
 const PAGE_OUT_MS = 330;
 
@@ -17,9 +17,13 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const moving = () => !reduce.matches;
 
-let meta: Meta = { month: null, fetched_at: null };
+const built = document.documentElement.dataset;
+/** The site's root. Kept from load time, because switching lists changes the page's address. */
+const ROOT = new URL(built.root || "./", location.href);
+let meta: Meta = { month: built.month || null, fetched_at: built.fetched || null };
 const lists = new Map<ListParam, ListPage>();
-let state: ViewState = parseState(location.search, location.hash);
+const readUrl = () => parseState(location.search, location.hash, location.pathname);
+let state: ViewState = readUrl();
 let shownKey = "";
 let pageTimer = 0;
 let modalFromHere = false;
@@ -30,11 +34,7 @@ let lastRowFocus: number | null = null;
 const scroller = startSmoothScroll(() => !$("veil").hidden);
 startHeroArt($<HTMLCanvasElement>("hero-art"));
 
-/** The URL for a state; defaults are left out, and a bare "?" is dropped. */
-function href(v: ViewState): string {
-  const u = stateToUrl(v);
-  return location.pathname + (u === "?" ? "" : u.startsWith("?#") ? u.slice(1) : u);
-}
+const href = (v: ViewState) => new URL(stateToUrl(v), ROOT).href;
 function setUrl(next: ViewState, push: boolean) {
   state = next;
   if (push) history.pushState(null, "", href(next));
@@ -43,7 +43,7 @@ function setUrl(next: ViewState, push: boolean) {
 
 async function getJson<T>(path: string): Promise<T | null> {
   try {
-    const r = await fetch(path, { cache: path.startsWith("data/meta.json") ? "no-store" : "default" });
+    const r = await fetch(new URL(path, ROOT), { cache: path.startsWith("data/meta.json") ? "no-store" : "default" });
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;
@@ -67,13 +67,12 @@ function replayHeadline(text: string, animate: boolean) {
 }
 
 function renderChrome(animateHeadline: boolean) {
-  const name = NAMES[state.list];
-  replayHeadline(name, animateHeadline);
-  document.title = `${name}: Anime Rankings`;
+  replayHeadline(LIST_NAMES[state.list], animateHeadline);
+  document.title = pageTitle(state.list);
+  document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href = href({ list: state.list, page: 1, q: "", anime: null });
   $("switch").classList.toggle("pop", state.list === "popular");
-  for (const b of $("switch").querySelectorAll<HTMLButtonElement>(".swbtn")) {
-    b.setAttribute("aria-pressed", String(b.dataset.list === state.list));
-  }
+  for (const b of $("switch").querySelectorAll(".swbtn")) b.removeAttribute("aria-current");
+  $("switch").querySelector(`[data-list="${state.list}"]`)?.setAttribute("aria-current", "page");
   const page = lists.get(state.list);
   $("vs").textContent = page?.compared_to ? `vs ${monthLabel(page.compared_to)}` : "vs last month";
 }
@@ -101,6 +100,8 @@ function setPager(page: number, pages: number) {
   }
 }
 
+const rowsKey = (page: number, rows: ListPage["rows"]) => `${state.list}|${page}|${rows.map(r => r.id).join(",")}`;
+
 function renderRows(mode: Mode) {
   clearTimeout(pageTimer); // a pending page slide must not replay over a list switch or a search
   const list = lists.get(state.list);
@@ -110,7 +111,7 @@ function renderRows(mode: Mode) {
   const slice = pageSlice(found, state.page);
   if (slice.page !== state.page) setUrl({ ...state, page: slice.page }, false);
 
-  const key = `${state.list}|${slice.page}|${slice.rows.map(r => r.id).join(",")}`;
+  const key = rowsKey(slice.page, slice.rows);
   const changed = key !== shownKey;
   shownKey = key;
   const cls = !moving() ? "" :
@@ -121,21 +122,20 @@ function renderRows(mode: Mode) {
   const step = mode === "next" || mode === "prev" ? 18 : mode === "search" ? 30 : 40;
   const cap = mode === "next" || mode === "prev" ? 20 : 12;
 
-  $("rows").innerHTML = slice.rows.map((r, i) =>
-    `<li class="${cls}" style="animation-delay:${cls ? Math.min(i, cap) * step : 0}ms">${rowHtml(r, state.q)}</li>`).join("");
+  $("rows").innerHTML = rowsHtml(slice.rows, state.q, { cls, step, cap });
 
   const status = $("status");
   const empty = state.q !== "" && found.length === 0;
   if (state.q) {
     const n = found.length;
-    status.textContent = `${formatNumber(n)} ${n === 1 ? "title matches" : "titles match"} “${state.q}” in ${NAMES[state.list]}` +
+    status.textContent = `${formatNumber(n)} ${n === 1 ? "title matches" : "titles match"} “${state.q}” in ${LIST_NAMES[state.list]}` +
       (slice.pages > 1 ? ` · page ${slice.page} of ${slice.pages}` : "");
   } else {
     status.textContent = "";
   }
   $("empty").hidden = !empty;
   $("table").hidden = empty;
-  $("empty-text").textContent = `Nothing called “${state.q}” in ${NAMES[state.list]}.`;
+  $("empty-text").textContent = `Nothing called “${state.q}” in ${LIST_NAMES[state.list]}.`;
   for (const el of [status, $("empty")]) {
     el.classList.remove("srch");
     if (mode === "search" && changed && moving()) { void el.offsetWidth; el.classList.add("srch"); }
@@ -150,7 +150,7 @@ function showListError() {
   $("status").textContent = "";
   $("table").hidden = true;
   $("empty").hidden = false;
-  $("empty-text").textContent = `${NAMES[state.list]} couldn't be loaded. Reload the page to try again.`;
+  $("empty-text").textContent = `${LIST_NAMES[state.list]} couldn't be loaded. Reload the page to try again.`;
   $("empty-clear").hidden = true;
   setPager(1, 1);
 }
@@ -274,7 +274,7 @@ async function openModal(id: number | "bad") {
 // ── URL changes (Back/Forward, clicked #anime links) ─────────────────
 
 async function syncFromUrl(fromNavigation: boolean) {
-  const next = parseState(location.search, location.hash);
+  const next = readUrl();
   const prev = state;
   state = next;
   $<HTMLInputElement>("title-search").value = next.q;
@@ -301,9 +301,14 @@ async function syncFromUrl(fromNavigation: boolean) {
 
 function wire() {
   $("switch").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".swbtn");
-    if (b?.dataset.list) void switchList(b.dataset.list as ListParam);
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>(".swbtn");
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // let "open in a new tab" work
+    e.preventDefault();
+    void switchList(a.dataset.list as ListParam);
   });
+  // Relative links would break once switching lists has changed the address.
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
+  for (const a of [icon, $<HTMLAnchorElement>("home"), ...$("switch").querySelectorAll("a")]) a.href = a.href;
   document.addEventListener("click", e => {
     const t = e.target as HTMLElement;
     const step = t.closest<HTMLButtonElement>("[data-step]");
@@ -335,14 +340,13 @@ function wire() {
   window.addEventListener("popstate", () => void syncFromUrl(true));
 }
 
-function updatedLabel(iso: string): string {
-  const d = new Date(iso);
-  return `Updated ${d.getUTCDate()} ${monthLabel(iso.slice(0, 7))}`;
-}
-
 async function start() {
   wire();
-  meta = (await getJson<Meta>("data/meta.json")) ?? { month: null, fetched_at: null };
+  const firstPage = state.list === built.list && state.page === 1 && state.q === "";
+  if (!firstPage) $("rows").innerHTML = ""; // the HTML's rows are for another list, page or search
+  if (new URLSearchParams(location.search).has("list")) setUrl(state, false); // an older address
+  if (state.anime !== null && meta.fetched_at) void openModal(state.anime);
+  meta = (await getJson<Meta>("data/meta.json")) ?? meta;
   if (!meta.month || !meta.fetched_at) {
     for (const id of ["switch", "listtop", "table", "pager"]) $(id).hidden = true;
     $("nodata").hidden = false;
@@ -358,8 +362,14 @@ async function start() {
     $("table").hidden = true;
     return;
   }
-  renderChrome(false);
-  renderRows("enter");
+  if (firstPage && meta.fetched_at === built.fetched && state.list === built.list && state.page === 1 && state.q === "") {
+    const { rows, pages } = pageSlice(lists.get(state.list)!.rows, 1);
+    shownKey = rowsKey(1, rows);
+    setPager(1, pages);
+  } else {
+    renderChrome(false);
+    renderRows("enter");
+  }
   if (state.anime !== null) await openModal(state.anime);
 }
 

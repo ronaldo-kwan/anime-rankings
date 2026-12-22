@@ -53,13 +53,21 @@ test("buildSite clears files left from an earlier build", async () => {
   expect(existsSync(join(out, "data/anime/999.json"))).toBe(false);
 });
 
-test("the real page links its icon and share card", () => {
-  const html = readFileSync(join(import.meta.dir, "../../site/index.html"), "utf8");
-  expect(html).toContain(`<link rel="icon" href="favicon.svg" type="image/svg+xml">`);
+test("the built site has a page for each list, the sitemap, and working icon and share-card links", async () => {
+  const root = stubRoot();
+  const site = join(import.meta.dir, "../../site");
+  writeFileSync(join(root, "site/index.html"), readFileSync(join(site, "index.html"), "utf8"));
+  createFsStore(root).writeSnapshot(snap("2026-12", { top_rated: [1], most_popular: [1], anime: { "1": record() } }));
+  const out = join(root, "dist");
+  await buildSite(root, out);
+  const html = readFileSync(join(out, "index.html"), "utf8");
+  expect(html).toContain(`<link rel="icon" href="./favicon.svg" type="image/svg+xml">`);
   for (const tag of [`property="og:title"`, `property="og:description"`, `property="og:url" content="https://ronaldo-kwan.github.io/anime-rankings/"`,
     `property="og:image" content="https://ronaldo-kwan.github.io/anime-rankings/og.jpg"`, `name="twitter:card" content="summary_large_image"`]) {
     expect(html).toContain(tag);
   }
-  expect(existsSync(join(import.meta.dir, "../../site/public/favicon.svg"))).toBe(true);
-  expect(existsSync(join(import.meta.dir, "../../site/public/og.jpg"))).toBe(true);
+  expect(readFileSync(join(out, "popular/index.html"), "utf8")).toContain("Most Popular Anime");
+  expect(readFileSync(join(out, "sitemap.xml"), "utf8")).toContain("<urlset");
+  expect(existsSync(join(site, "public/favicon.svg"))).toBe(true);
+  expect(existsSync(join(site, "public/og.jpg"))).toBe(true);
 });

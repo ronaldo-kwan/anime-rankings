@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import {
   escapeHtml, displayTitles, movementLabel, monthLabel, formatMembers, formatNumber, dataUrl, rowHtml, staleLabel,
-  parseState, stateToUrl, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange, movementSpeech,
+  parseState, stateToUrl, updatedLabel, pageSlice, searchRows, splitMatch, glideStep, GLIDE, PER_PAGE, scoreRange, movementSpeech,
 } from "../../site/src/lib";
 import type { ListRow } from "../../src/builder/build";
 
@@ -89,13 +89,25 @@ test("parseState reads list, page, q and the anime hash", () => {
   expect(parseState("", "#other").anime).toBe(null);
 });
 
+test("parseState takes the list from the address, and still reads old ?list=popular links", () => {
+  expect(parseState("", "", "/anime-rankings/popular/").list).toBe("popular");
+  expect(parseState("?page=2", "", "/anime-rankings/").list).toBe("top");
+  expect(parseState("?list=popular", "", "/anime-rankings/").list).toBe("popular");
+});
+
 test("stateToUrl omits defaults and round-trips", () => {
-  expect(stateToUrl({ list: "top", page: 1, q: "", anime: null })).toBe("?");
+  expect(stateToUrl({ list: "top", page: 1, q: "", anime: null })).toBe("");
+  expect(stateToUrl({ list: "popular", page: 1, q: "", anime: null })).toBe("popular/");
+  expect(stateToUrl({ list: "top", page: 1, q: "", anime: 5 })).toBe("#anime-5");
   const v = { list: "popular" as const, page: 3, q: "gin & tonic", anime: 5114 };
   const url = stateToUrl(v);
-  expect(url).toBe("?list=popular&page=3&q=gin+%26+tonic#anime-5114");
-  const [search, hash] = url.split("#");
-  expect(parseState(search!, "#" + hash)).toEqual(v);
+  expect(url).toBe("popular/?page=3&q=gin+%26+tonic#anime-5114");
+  const u = new URL(url, "https://example.com/anime-rankings/");
+  expect(parseState(u.search, u.hash, u.pathname)).toEqual(v);
+});
+
+test("updatedLabel shows the day the data was fetched", () => {
+  expect(updatedLabel("2026-12-20T03:17:00Z")).toBe("Updated 20 Dec 2026");
 });
 
 test("pageSlice splits 1,000 rows into 10 pages; an out-of-range page means page 1", () => {

@@ -34,7 +34,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--ink)}
 .switch.pop .thumb{transform:translateX(100%)}
 .swbtn{all:unset;position:relative;z-index:1;cursor:pointer;text-align:center;min-height:44px;line-height:44px;font-size:15px;font-weight:500;border-radius:999px;color:var(--ink)}
-.swbtn[aria-pressed="true"]{color:#ffffff}
+.swbtn:hover{color:var(--ink)}
+.swbtn[aria-current="page"]{color:#ffffff}
 .swbtn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 .listtop{display:flex;flex-direction:column;gap:12px;margin-bottom:28px}

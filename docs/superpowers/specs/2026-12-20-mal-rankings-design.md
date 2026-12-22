@@ -125,7 +125,7 @@ anime-rankings/
   site/                 static HTML/CSS + small TypeScript files, bundled
                         by `bun build` at deploy (no framework)
     index.html          the one page: both lists, search, pages, modal
-                        (?list=top|popular&page=N&q=…#anime-<mal_id>)
+                        ([popular/]?page=N&q=…#anime-<mal_id>)
     fonts/              self-hosted Roboto (web TTFs) + its licence (OFL.txt)
   data/snapshots/       one JSON file per month: YYYY-MM.json (source of truth)
   data/removed.json     ids the owner removed (not fetched while removed;
@@ -354,7 +354,7 @@ RANKINGS
 - **Pages of 100:** each list is split into 10 pages (#1–100 … #901–1,000).
   The bottom pager is the full one: "← Previous", the numbers 1–10 (current
   black with a short underline), "Next →". Previous/Next exist at the top
-  too. The list, page and search are in the URL (`?list=popular&page=3&q=…`,
+  too. The list, page and search are in the URL (`popular/?page=3&q=…`,
   updated with `history.pushState` for page and list changes and
   `replaceState` while typing a search) so links and the Back button work;
   an out-of-range or non-numeric page means page 1.
@@ -587,6 +587,26 @@ hand-written responses.
   again next month; the outage email still goes out.
 - **Ranking pages follow MyAnimeList's own `paging.next` offset**, not a count
   of entries received, in case MyAnimeList filters a page after counting it.
+
+## Search engines (added 2026-12-22)
+
+The site still looks and works as one page, but the build writes an HTML file
+for each list so search engines don't depend on JavaScript
+(`src/builder/page.ts` fills in `site/index.html`):
+
+- **Two addresses:** Top Rated at the site root, Most Popular at `popular/`.
+  The switch is made of real links to them. Old `?list=popular` links still
+  work and change to the new address.
+- **First 100 rows in the HTML**, current as of the build. The script keeps
+  them if they are what should be shown.
+- **Per page:** its own title, description (with the month and the leading
+  titles), canonical address, share tags and structured data
+  (`CollectionPage` with the first 100 titles, linking to MAL).
+- **`sitemap.xml`** lists both pages with the date of the data. There is no
+  `robots.txt`, because crawlers only read it at the domain's root, which this
+  repo doesn't control.
+- Page, search and open-anime addresses count as the same page as their list.
+  Anime have no pages of their own, so they can't appear in search results.
 
 ## Decided by owner
 

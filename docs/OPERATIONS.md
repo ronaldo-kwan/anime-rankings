@@ -42,6 +42,16 @@ The workflow refuses any id that MyAnimeList still has, removes the rest from ev
 
 Run `monthly` with **force** ticked. It refetches and overwrites this month's file, keeping any good record it already had for an anime that fails this time.
 
+## Getting listed on Google
+
+Do this once. Google may find the site by itself, but this is faster and shows how it's doing.
+
+1. In [Google Search Console](https://search.google.com/search-console), add a property of type **URL prefix**: `https://ronaldo-kwan.github.io/anime-rankings/`.
+2. Choose the **HTML tag** check and add the tag it gives you to the `<head>` of `site/index.html`. Push, wait for the deploy, then press **Verify**. Keep the tag in place afterwards.
+3. Under **Sitemaps**, submit `sitemap.xml`.
+
+The sitemap and the titles in each page are rebuilt after every monthly run, so there's nothing to do after that.
+
 ## Where things are
 
 | What | Where |

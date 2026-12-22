@@ -47,6 +47,10 @@ export function monthLabel(month: string): string {
   return `${MONTHS[Number(m) - 1] ?? "?"} ${y}`;
 }
 
+export function updatedLabel(iso: string): string {
+  return `Updated ${new Date(iso).getUTCDate()} ${monthLabel(iso.slice(0, 7))}`;
+}
+
 const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)));
 export function formatMembers(n: number | null): string {
   if (n === null) return "n/a";
@@ -100,12 +104,23 @@ export function rowHtml(row: ListRow, q = ""): string {
     `</a>`;
 }
 
+/** Rows as list items; cls is the entrance animation, each row step ms after the one above up to row cap. */
+export function rowsHtml(rows: ListRow[], q: string, { cls, step, cap }: { cls: string; step: number; cap: number }): string {
+  return rows.map((r, i) =>
+    `<li class="${cls}" style="animation-delay:${cls ? Math.min(i, cap) * step : 0}ms">${rowHtml(r, q)}</li>`).join("");
+}
+
 export type ListParam = "top" | "popular";
+export const LIST_NAMES: Record<ListParam, string> = { top: "Top Rated", popular: "Most Popular" };
+/** Each list's own address, relative to the site's root. */
+export const listPath = (list: ListParam) => (list === "popular" ? "popular/" : "");
+export const pageTitle = (list: ListParam) => `${LIST_NAMES[list]} Anime: MyAnimeList's Top 1,000 | Anime Rankings`;
 export interface ViewState { list: ListParam; page: number; q: string; anime: number | "bad" | null }
 
-export function parseState(search: string, hash: string): ViewState {
+/** Reads the view from the address. Most Popular lives at popular/; ?list=popular is its older address. */
+export function parseState(search: string, hash: string, path = ""): ViewState {
   const p = new URLSearchParams(search);
-  const list: ListParam = p.get("list") === "popular" ? "popular" : "top";
+  const list: ListParam = p.get("list") === "popular" || path.endsWith("/popular/") ? "popular" : "top";
   const rawPage = p.get("page") ?? "";
   const page = /^\d+$/.test(rawPage) && Number(rawPage) >= 1 ? Number(rawPage) : 1;
   const q = (p.get("q") ?? "").trim();
@@ -117,13 +132,13 @@ export function parseState(search: string, hash: string): ViewState {
   return { list, page, q, anime };
 }
 
+/** The address for a view, relative to the site's root; defaults are left out. */
 export function stateToUrl(v: ViewState): string {
   const p = new URLSearchParams();
-  if (v.list !== "top") p.set("list", v.list);
   if (v.page !== 1) p.set("page", String(v.page));
   if (v.q !== "") p.set("q", v.q);
   const hash = v.anime === null ? "" : `#anime-${v.anime}`;
-  return `?${p.toString()}${hash}`;
+  return `${listPath(v.list)}${p.size ? `?${p}` : ""}${hash}`;
 }
 
 export const PER_PAGE = 100;

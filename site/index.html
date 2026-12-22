@@ -1,40 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-root="{{root}}" data-list="{{list}}" data-month="{{month}}" data-fetched="{{fetched}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anime Rankings: MyAnimeList's top 1,000, every month</title>
-<meta name="description" content="MyAnimeList's top rated and most popular 1,000 anime, recorded every month, with each anime's rank, score and members over time.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="icon" href="{{root}}favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Anime Rankings">
-<meta property="og:title" content="Anime Rankings: MyAnimeList's top 1,000, every month">
-<meta property="og:description" content="MyAnimeList's top rated and most popular 1,000 anime, recorded every month, with each anime's rank, score and members over time.">
-<meta property="og:url" content="https://ronaldo-kwan.github.io/anime-rankings/">
-<meta property="og:image" content="https://ronaldo-kwan.github.io/anime-rankings/og.jpg">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{site}}og.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="The Top Rated list on the Anime Rankings site">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="assets/app.js"></script>
+<link rel="preconnect" href="https://cdn.myanimelist.net">
+<link rel="stylesheet" href="{{root}}style.css">
+<script type="module" src="{{root}}assets/app.js"></script>
+<script type="application/ld+json">{{jsonld}}</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
 <div class="page">
   <header class="top fade" style="animation-delay:.05s">
-    <a class="wordmark" href="./">Anime<br>Rankings<br>/Monthly</a>
-    <p class="updated" id="updated"></p>
+    <a class="wordmark" id="home" href="{{root}}">Anime<br>Rankings<br>/Monthly</a>
+    <p class="updated" id="updated">{{updated}}</p>
   </header>
 
   <section class="hero">
     <div class="hero-text">
       <p class="intro fade" style="animation-delay:.15s">MyAnimeList's top 1,000, recorded every month. Click an anime to see how it has moved.</p>
-      <h1 class="headline"><span class="mask"><span class="word" id="headline" style="animation-delay:.2s">Top Rated</span></span></h1>
-      <div class="switch fade" id="switch" role="group" aria-label="Choose a list" style="animation-delay:.45s">
+      <h1 class="headline"><span class="mask"><span class="word" id="headline" style="animation-delay:.2s">{{heading}}</span></span><span class="sr"> anime</span></h1>
+      <div class="switch{{pop}} fade" id="switch" role="group" aria-label="Choose a list" style="animation-delay:.45s">
         <span class="thumb" aria-hidden="true"></span>
-        <button class="swbtn" type="button" data-list="top" aria-pressed="true">Top Rated</button>
-        <button class="swbtn" type="button" data-list="popular" aria-pressed="false">Most Popular</button>
+        <a class="swbtn" href="{{root}}" data-list="top"{{topcurrent}}>Top Rated</a>
+        <a class="swbtn" href="{{root}}popular/" data-list="popular"{{popularcurrent}}>Most Popular</a>
       </div>
     </div>
     <div class="drawing" aria-hidden="true">
@@ -60,14 +63,14 @@
     </div>
 
     <div class="table" id="table">
-      <div class="thead fade" style="animation-delay:.35s"><span>No.</span><span>Anime</span><span class="r">Score</span><span class="r">Members</span><span class="r" id="vs">vs last month</span></div>
-      <ol class="rows" id="rows" aria-label="Anime"></ol>
+      <div class="thead fade" style="animation-delay:.35s"><span>No.</span><span>Anime</span><span class="r">Score</span><span class="r">Members</span><span class="r" id="vs">{{vs}}</span></div>
+      <ol class="rows" id="rows" aria-label="Anime">{{rows}}</ol>
     </div>
     <div class="empty" id="empty" hidden>
       <p class="empty-text" id="empty-text"></p>
       <button class="go" id="empty-clear" type="button">Clear the search</button>
     </div>
-    <div class="nodata" id="nodata" hidden>
+    <div class="nodata" id="nodata" data-nosnippet hidden>
       <p class="empty-text">No data yet.</p>
       <p>The first monthly snapshot hasn't been recorded. Lists appear here after it runs.</p>
     </div>
@@ -85,7 +88,7 @@
   </footer>
 </div>
 
-<div class="veil" id="veil" hidden>
+<div class="veil" id="veil" data-nosnippet hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title" tabindex="-1">
     <div class="m-head rise" style="animation-delay:.15s">
       <span class="m-cover rise" id="m-cover" style="animation-delay:.22s"></span>
@@ -110,6 +113,6 @@
     </div>
   </div>
 </div>
-<noscript><p class="nojs">This site needs JavaScript to load the rankings.</p></noscript>
+<noscript><p class="nojs">Searching, changing page and opening an anime's history need JavaScript.</p></noscript>
 </body>
 </html>
