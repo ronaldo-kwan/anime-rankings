@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 1. **Collect:** both ranking lists are fetched and validated (exactly 1,000 valid entries each, refetched up to three times). Every anime that has ever been on a list but has since dropped out is fetched individually so its history continues.
-2. **Store:** the month is saved as one JSON file in [`data/snapshots/`](./data/snapshots). These files *are* the history; everything else is derived from them.
+2. **Store:** the month is saved as one JSON file in [`data/snapshots/`](./data/snapshots). These files *are* the history. Everything else is derived from them.
 3. **Publish:** the site is rebuilt from all snapshots and deployed to GitHub Pages.
 
 The job is deliberately gentle on MyAnimeList: about one request per second, once a month. A backup run on the 3rd does nothing if the month is already saved.

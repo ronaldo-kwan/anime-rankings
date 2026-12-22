@@ -55,7 +55,7 @@ export function membersRange(values: Array<number | null>): [number, number] {
   return [0, Math.ceil(top / step) * step];
 }
 
-/** x for each month, evenly spaced across the plot; a single month sits in the middle. */
+/** x for each month, evenly spaced across the plot. A single month sits in the middle. */
 export function xPositions(n: number, left: number, width: number): number[] {
   if (n === 1) return [left + width / 2];
   return Array.from({ length: n }, (_, i) => left + (i / (n - 1)) * width);

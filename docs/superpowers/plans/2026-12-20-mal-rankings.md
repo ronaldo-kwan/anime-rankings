@@ -6,33 +6,33 @@
 
 **Architecture:** TypeScript run by Bun. A collector (MAL API client → validation → monthly snapshot), a removal tool, and a builder (snapshots → site JSON) share one set of types and one file store. One static page plus one bundled script read the built JSON: both lists with a switch, title search, pages of 100 and a history modal with hand-drawn SVG charts, in the look and motion of prototype 1 · Ledger. Three workflows: `monthly.yml` (collect + save + report), `remove.yml` (owner's manual removal), `deploy.yml` (build + publish, reusable).
 
-**Tech Stack:** Bun (runtime, `bun test`, `bun build`, built-in `fetch`), TypeScript (no third-party runtime dependencies; charts are hand-drawn SVG), GitHub Actions, GitHub Pages, `gh` CLI inside workflows.
+**Tech Stack:** Bun (runtime, `bun test`, `bun build`, built-in `fetch`), TypeScript (no third-party runtime dependencies, charts are hand-drawn SVG), GitHub Actions, GitHub Pages, `gh` CLI inside workflows.
 
-**Spec:** `docs/superpowers/specs/2026-12-20-mal-rankings-design.md` (approved 2026-12-20). Read it before starting; this plan argues from it.
+**Spec:** `docs/superpowers/specs/2026-12-20-mal-rankings-design.md` (approved 2026-12-20). Read it before starting. This plan argues from it.
 
 ## Global Constraints
 
 - **No `git commit` / `git push` / `gh repo create` by the implementer** unless the owner asks for it in that request (owner's standing rule). Tasks end with a checkpoint (all tests pass), not a commit. Task 11 lists the owner-approved launch actions.
 - Never type, store or echo the MAL client ID. It exists only as the repo secret `MAL_CLIENT_ID` (owner sets it) and the env var of the same name.
-- API base `https://api.myanimelist.net/v2`; header `X-MAL-CLIENT-ID`; ranking `limit=500`; `ranking_type=all` (Top Rated) and `bypopularity` (Most Popular).
+- API base `https://api.myanimelist.net/v2`, header `X-MAL-CLIENT-ID`, ranking `limit=500`, `ranking_type=all` (Top Rated) and `bypopularity` (Most Popular).
 - Fields (exact): `mean,rank,popularity,num_list_users,main_picture,alternative_titles,media_type,start_season`.
-- ≥ 1000 ms between any two MAL requests; retry 429/5xx/network errors with backoff; 401/403 never retried.
-- Each list must be exactly 1,000 entries; list refetched up to 3 times on validation failure.
+- ≥ 1000 ms between any two MAL requests. Retry 429/5xx/network errors with backoff. 401/403 never retried.
+- Each list must be exactly 1,000 entries. List refetched up to 3 times on validation failure.
 - Outage alert threshold: more than 10% of dropped-out anime `missing` with `error:*` or `bad_record`.
 - Cron `17 3 1,3 * *` (UTC). Months are `YYYY-MM` in UTC.
 - Concurrency groups: `data` (monthly + remove, `cancel-in-progress: false`), `pages` (deploy job, `cancel-in-progress: false`).
 - Footer text, verbatim: `Data from MyAnimeList via its API. Not affiliated with MyAnimeList.`
-- Issue title, verbatim: `Anime deleted on MyAnimeList: review`; label `mal-deleted`.
-- `config.json` ships as `{}` (no `nsfw`). Snapshots, `data/removed.json` and `data/status.json` are the only committed data; `dist/` is never committed.
+- Issue title, verbatim: `Anime deleted on MyAnimeList: review`. Label `mal-deleted`.
+- `config.json` ships as `{}` (no `nsfw`). Snapshots, `data/removed.json` and `data/status.json` are the only committed data. `dist/` is never committed.
 - No runtime dependencies (uPlot was used at first and removed after launch). Only dev dependency: `@types/bun` (as added by `bun init`). Nothing else.
 - Render MAL text into HTML only through `escapeHtml` (Task 8).
 - Roboto is self-hosted: web TTF files (weights 300, 400, 500) from Google's Roboto v3.016 release and their SIL Open Font License (`OFL.txt`) under `site/fonts/`. At runtime the page requests nothing from third parties except MAL's cover images.
-- Every animation, and the smoothed scrolling, runs only under `prefers-reduced-motion: no-preference`, watched live; with `reduce` everything is shown in its final place.
+- Every animation, and the smoothed scrolling, runs only under `prefers-reduced-motion: no-preference`, watched live. With `reduce` everything is shown in its final place.
 - Look and behaviour: the spec's Pages section, with prototype 1 · Ledger (https://claude.ai/artifact/YWTvpsWnms13EUmt8FiSnT#artboard-Main) as the visual reference. Its sample numbers and "Sample anime" rows are not data.
 
 ## Review Focus
 
-1. **MAL omits absent fields instead of sending `null`** (unscored anime have no `mean` key; no `alternative_titles.en`). Expect `null` in records, never `undefined` or a crash. → Task 2 test `normalizes omitted fields to null`.
+1. **MAL omits absent fields instead of sending `null`** (unscored anime have no `mean` key, no `alternative_titles.en`). Expect `null` in records, never `undefined` or a crash. → Task 2 test `normalizes omitted fields to null`.
 2. **A ranking page shorter than 500 with `paging.next` present.** Expect the client to keep paging by offset until 1,000 entries or no `next`. → Task 2 test `follows paging until 1000 entries`.
 3. **An error response with a non-JSON body** (HTML 503 page from a proxy). Expect it treated as `error:503` / retried, not a JSON parse crash. → Task 2 test `non-JSON error body is an error status`.
 4. **Titles containing HTML** (`<`, `&`, quotes). Expect them shown as text, never interpreted. → Task 8 test `rowHtml escapes titles`.
@@ -111,7 +111,7 @@ anime-rankings/
   export interface Store {
     readAllSnapshots(): Snapshot[];            // ascending by month
     readSnapshot(month: string): Snapshot | null;
-    writeSnapshot(s: Snapshot): void;          // temp file + rename; JSON 2-space + "\n"
+    writeSnapshot(s: Snapshot): void;          // temp file + rename, JSON 2-space + "\n"
     readRemoved(): number[];                   // [] if file absent
     writeRemoved(ids: number[]): void;         // sorted ascending, deduped
     readConfig(): Config;                      // {} if absent
@@ -126,7 +126,7 @@ anime-rankings/
   ```
 
 - [ ] **Step 1: Prerequisite check.** Run `bun --version`. If Bun is missing, stop and ask the owner to install it (installing it yourself needs their OK). Run `git init` in `mal-rankings/` if `.git` is absent (no commit).
-- [ ] **Step 2: Scaffold.** `bun init -y`, then make `package.json` `"private": true` with scripts `test: "bun test"`, `build: "bun run scripts/build-site.ts"`, `collect: "bun run src/collector/cli.ts"`, `remove: "bun run src/remove/cli.ts"`, `serve: "bun run scripts/serve.ts"`. Write `.bun-version` with the output of `bun --version`. `tsconfig.json`: `strict: true`, `noUncheckedIndexedAccess: true`, `lib: ["ESNext","DOM"]`. `.gitignore`: `node_modules/`, `dist/`. `config.json` = `{}`; `data/removed.json` = `[]`. Delete any `index.ts` that `bun init` created.
+- [ ] **Step 2: Scaffold.** `bun init -y`, then make `package.json` `"private": true` with scripts `test: "bun test"`, `build: "bun run scripts/build-site.ts"`, `collect: "bun run src/collector/cli.ts"`, `remove: "bun run src/remove/cli.ts"`, `serve: "bun run scripts/serve.ts"`. Write `.bun-version` with the output of `bun --version`. `tsconfig.json`: `strict: true`, `noUncheckedIndexedAccess: true`, `lib: ["ESNext","DOM"]`. `.gitignore`: `node_modules/`, `dist/`. `config.json` = `{}`, `data/removed.json` = `[]`. Delete any `index.ts` that `bun init` created.
 - [ ] **Step 3: Write the failing tests** in `tests/store.test.ts` (use `mkdtempSync` temp roots):
   ```ts
   test("snapshots round-trip and list ascending", () => {
@@ -153,7 +153,7 @@ anime-rankings/
     expect(currentMonth(new Date("2027-01-01T00:30:00+05:00"))).toBe("2026-12");
   });
   ```
-  `snap(month)` is a helper in `tests/helpers/factories.ts` returning a minimal valid `Snapshot` (also add `record(overrides)` returning an `AnimeRecord`; later tasks reuse both).
+  `snap(month)` is a helper in `tests/helpers/factories.ts` returning a minimal valid `Snapshot` (also add `record(overrides)` returning an `AnimeRecord`, and later tasks reuse both).
 - [ ] **Step 4: Run** `bun test tests/store.test.ts`: expect FAIL (module not found).
 - [ ] **Step 5: Implement** `src/types.ts` and `src/store.ts` with the signatures above (`node:fs` sync APIs).
 - [ ] **Step 6: Run** `bun test`: expect PASS. Checkpoint (no commit).
@@ -218,7 +218,7 @@ anime-rankings/
       start_season: null, mean: null, rank: null, popularity: null, members: null });
   });
   test("empty English title becomes null; start_season formats as '2009 spring'", ...);
-  test("waits >= minIntervalMs between requests", ...);     // fake sleep records ms; fake clock
+  test("waits >= minIntervalMs between requests", ...);     // fake sleep records ms, fake clock
   test("retries 429 and 5xx with backoff then succeeds", ...);
   test("non-JSON error body is an error status", async () => {
     // fetchAnime: 503 text/html every attempt → { kind: "error", status: "503" }, 4 attempts
@@ -249,9 +249,9 @@ anime-rankings/
   export class ListValidationError extends Error { constructor(public kind: ListKind, public errors: string[]) }
   export function fetchValidatedList(client: MalClient, kind: ListKind, nsfw: boolean, maxRefetches?: number /*3*/): Promise<ListEntry[]>;
   ```
-  Rules: length exactly 1000; no duplicate ids; every entry `popularity > 0` and `members > 0`; `top_rated` entries also need non-null `rank` and `mean`. Error strings name the rule and up to 5 offending ids.
+  Rules: length exactly 1000, no duplicate ids, every entry `popularity > 0` and `members > 0`, and `top_rated` entries also need non-null `rank` and `mean`. Error strings name the rule and up to 5 offending ids.
 
-- [ ] **Step 1: Write the failing tests:** `valid list passes`; `999 entries fails`; `duplicate id fails`; `members 0 fails`; `null popularity fails`; `top_rated with null mean fails but most_popular with null mean passes`; `refetches until valid (fails twice, then valid → 3 calls)`; `throws ListValidationError after 1 + 3 attempts`; `RequestFailedError/KeyRejectedError propagate without refetch`.
+- [ ] **Step 1: Write the failing tests:** `valid list passes`, `999 entries fails`, `duplicate id fails`, `members 0 fails`, `null popularity fails`, `top_rated with null mean fails but most_popular with null mean passes`, `refetches until valid (fails twice, then valid → 3 calls)`, `throws ListValidationError after 1 + 3 attempts`, `RequestFailedError/KeyRejectedError propagate without refetch`.
 - [ ] **Step 2: Run**: expect FAIL. **Step 3: Implement.** **Step 4: Run** `bun test`: expect PASS. Checkpoint.
 
 ---
@@ -263,7 +263,7 @@ anime-rankings/
 - Test: `tests/collector/run.test.ts`
 
 **Interfaces:**
-- Consumes: `Store`, `latestBefore` (Task 1); `MalClient` (Task 2); `fetchValidatedList` (Task 3).
+- Consumes: `Store`, `latestBefore` (Task 1), `MalClient` (Task 2), `fetchValidatedList` (Task 3).
 - Produces:
   ```ts
   export interface RunOptions { month: string; now: string; force: boolean; dryRun: boolean; nsfwInput?: boolean }
@@ -272,11 +272,11 @@ anime-rankings/
     outcome: "saved" | "saved_with_outage" | "skipped" | "dry_run";
     snapshot: Snapshot | null;        // what was written (or would be, for dry_run)
     removedChanged: boolean;
-    status: Status;                   // outcome copied in; message human-readable
+    status: Status;                   // outcome copied in, message human-readable
   }
   export function runMonthly(o: RunOptions, deps: { client: MalClient; store: Store }): Promise<RunResult>;
   ```
-  Order (spec "Monthly run steps"): (0) if `store.readSnapshot(month)` exists and `!force && !dryRun` → `skipped`, no requests. nsfw: dry run uses `nsfwInput` (ConfigError if absent); otherwise `config.nsfw` must be a boolean (ConfigError "set nsfw in config.json" otherwise) and must equal `latestBefore(all, month)?.nsfw` unless `force` (ConfigError naming both values). (1) both lists via `fetchValidatedList`. (2) tracked = ids in every snapshot's `anime` ∪ `missing` (including this month's existing file) minus removed; dropped-out = tracked minus list ids. (3) per dropped-out id, `fetchAnime`: `ok` with same id and `popularity>0 && members>0` → record; `ok` with other id → `merged:<id>`; `ok` failing the check → `bad_record`; `not_found` → `not_found`; `error` → `error:<status>`. If this month's existing file has a record for an id that now lands in `missing`, keep that record instead. (4) removed ids present in a list are dropped from removed (`removedChanged`). Outage when `count(error:* | bad_record) > 0.10 * droppedOut.length`. Write snapshot (+ removed) unless dry run. `fetched_at = now`.
+  Order (spec "Monthly run steps"): (0) if `store.readSnapshot(month)` exists and `!force && !dryRun` → `skipped`, no requests. nsfw: dry run uses `nsfwInput` (ConfigError if absent). Otherwise `config.nsfw` must be a boolean (ConfigError "set nsfw in config.json" otherwise) and must equal `latestBefore(all, month)?.nsfw` unless `force` (ConfigError naming both values). (1) both lists via `fetchValidatedList`. (2) tracked = ids in every snapshot's `anime` ∪ `missing` (including this month's existing file) minus removed, and dropped-out = tracked minus list ids. (3) per dropped-out id, `fetchAnime`: `ok` with same id and `popularity>0 && members>0` → record, `ok` with other id → `merged:<id>`, `ok` failing the check → `bad_record`, `not_found` → `not_found`, `error` → `error:<status>`. If this month's existing file has a record for an id that now lands in `missing`, keep that record instead. (4) removed ids present in a list are dropped from removed (`removedChanged`). Outage when `count(error:* | bad_record) > 0.10 * droppedOut.length`. Write snapshot (+ removed) unless dry run. `fetched_at = now`.
 
 - [ ] **Step 1: Write the failing tests** (temp-dir store + fake client implementing `MalClient` directly, no HTTP):
   ```ts
@@ -314,7 +314,7 @@ anime-rankings/
   // cli.ts
   export interface RunEnv { clientId: string; force: boolean; dryRun: boolean; nsfwInput?: boolean }
   export function parseRunEnv(env: Record<string, string | undefined>): RunEnv;
-  //   reads MAL_CLIENT_ID, FORCE, DRY_RUN, NSFW ("true"/"false"/""); throws "MAL_CLIENT_ID is not set"
+  //   reads MAL_CLIENT_ID, FORCE, DRY_RUN, NSFW ("true"/"false"/""), throws "MAL_CLIENT_ID is not set"
   export function main(env: Record<string, string | undefined>, deps: {
     root: string; now: Date; client?: MalClient; writeOutput: (k: string, v: string) => void; log: (s: string) => void;
   }): Promise<number>;  // exit code: 0 saved/saved_with_outage/skipped/dry_run, 1 any failure
@@ -322,8 +322,8 @@ anime-rankings/
   export function issueBody(snapshot: Snapshot, titles: Map<number, string>): string | null; // null = close issue
   export function lastKnownTitles(snapshots: Snapshot[]): Map<number, string>;
   ```
-  `main` always writes `data/status.json` except on dry run, including on any thrown error (outcome `failed`, message = error message; the error is still returned as exit 1, not swallowed). Outputs via `writeOutput`: `outcome`, `outage` (`true`/`false`), `snapshot_written` (`true`/`false`). On dry run, log a markdown table of the first 50 entries of each list (position, MAL number, title) and append it to `$GITHUB_STEP_SUMMARY` when set. When run as a script (`import.meta.main`), wire real env, `Date`, `GITHUB_OUTPUT` appends, `console.log`, root = cwd.
-  `issueBody` lists every `not_found`/`merged:*` id of the snapshot as a line with `https://myanimelist.net/anime/<id>`, last known title, reason; then the exact input line `ids: <comma-separated ids>` for `remove.yml`. `issue-cli.ts <outfile>` writes the body for the latest snapshot to `<outfile>`, or deletes `<outfile>` and writes nothing when `issueBody` is null.
+  `main` always writes `data/status.json` except on dry run, including on any thrown error (outcome `failed`, message = error message. The error is still returned as exit 1, not swallowed). Outputs via `writeOutput`: `outcome`, `outage` (`true`/`false`), `snapshot_written` (`true`/`false`). On dry run, log a markdown table of the first 50 entries of each list (position, MAL number, title) and append it to `$GITHUB_STEP_SUMMARY` when set. When run as a script (`import.meta.main`), wire real env, `Date`, `GITHUB_OUTPUT` appends, `console.log`, root = cwd.
+  `issueBody` lists every `not_found`/`merged:*` id of the snapshot as a line with `https://myanimelist.net/anime/<id>`, last known title, reason, then the exact input line `ids: <comma-separated ids>` for `remove.yml`. `issue-cli.ts <outfile>` writes the body for the latest snapshot to `<outfile>`, or deletes `<outfile>` and writes nothing when `issueBody` is null.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
@@ -363,12 +363,12 @@ anime-rankings/
 - Produces:
   ```ts
   export class RemovalRefusedError extends Error { constructor(public ids: number[]) }
-  export function parseIds(input: string): number[];          // "123, 456" → [123, 456]; throws on non-digits or empty
+  export function parseIds(input: string): number[];          // "123, 456" → [123, 456], throws on non-digits or empty
   export function removeIds(ids: number[], store: Store): number[]; // returns ids removed
   ```
-  All-or-nothing: if any id is not `not_found`/`merged:*` in the latest snapshot's `missing`, throw `RemovalRefusedError` listing those ids and change nothing. Otherwise strip each id from every snapshot (`anime`, `missing`, `top_rated`, `most_popular`), write them, and add ids to `removed.json`. `cli.ts` reads `IDS` env, runs, prints the removed ids; exit 1 on refusal or parse error.
+  All-or-nothing: if any id is not `not_found`/`merged:*` in the latest snapshot's `missing`, throw `RemovalRefusedError` listing those ids and change nothing. Otherwise strip each id from every snapshot (`anime`, `missing`, `top_rated`, `most_popular`), write them, and add ids to `removed.json`. `cli.ts` reads `IDS` env, runs, prints the removed ids. Exit 1 on refusal or parse error.
 
-- [ ] **Step 1: Write the failing tests:** `parseIds accepts spaces and rejects junk`; `strips id from records, missing and old list arrays in every snapshot`; `old list can hold 999 ids after removal`; `adds to removed.json`; `refuses an id that is on a current list or has a record, changing nothing`; `refuses an error:* id`; `accepts merged:* id`.
+- [ ] **Step 1: Write the failing tests:** `parseIds accepts spaces and rejects junk`, `strips id from records, missing and old list arrays in every snapshot`, `old list can hold 999 ids after removal`, `adds to removed.json`, `refuses an id that is on a current list or has a record, changing nothing`, `refuses an error:* id`, `accepts merged:* id`.
 - [ ] **Step 2: Run**: expect FAIL. **Step 3: Implement.** **Step 4: Run** `bun test`: expect PASS. Checkpoint.
 
 ---
@@ -391,7 +391,7 @@ anime-rankings/
     | { kind: "same" }
     | { kind: "up" | "down"; by: number; from: number; wasOnList: boolean };
   export function computeMovement(id: number, list: ListKind, current: Snapshot, prev: Snapshot | null, trackedBefore: Set<number>): Movement;
-  // number used: list "top_rated" → record.rank, "most_popular" → record.popularity; lower = better = "up";
+  // number used: list "top_rated" → record.rank, "most_popular" → record.popularity, lower = better = "up".
   // wasOnList = id was in prev's same list array.
   // build.ts
   export interface Meta { month: string | null; fetched_at: string | null }
@@ -405,7 +405,7 @@ anime-rankings/
   export function writeSiteData(d: SiteData, outDir: string): void;
   // writes outDir/meta.json, top-rated.json, most-popular.json, anime/<id>.json (lists omitted when null)
   ```
-  `series` covers every calendar month from the first snapshot to the latest (`monthsBetween`), all-null for missed months and months where the id is `missing` or untracked. `compared_to` = `latestBefore`'s month. Anime detail files for every id with at least one record; title/picture from the latest record.
+  `series` covers every calendar month from the first snapshot to the latest (`monthsBetween`), all-null for missed months and months where the id is `missing` or untracked. `compared_to` = `latestBefore`'s month. Anime detail files for every id with at least one record, title/picture from the latest record.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
@@ -435,7 +435,7 @@ anime-rankings/
 - Test: `tests/site/lib.test.ts`, `tests/site/build-site.test.ts`
 
 **Interfaces:**
-- Consumes: `buildSiteData`, `writeSiteData`, `Movement`, `ListRow`, `AnimeDetail` types (Task 7); `createFsStore` (Task 1).
+- Consumes: `buildSiteData`, `writeSiteData`, `Movement`, `ListRow`, `AnimeDetail` types (Task 7), `createFsStore` (Task 1).
 - Produces (`site/src/lib.ts`, pure, no DOM):
   ```ts
   export function escapeHtml(s: string): string;
@@ -446,24 +446,24 @@ anime-rankings/
   export function monthLabel(month: string): string;                   // "2026-12" → "Dec 2026"
   export function formatMembers(n: number | null): string;              // 3400000 → "3.4M", 12500 → "12.5K", null → "n/a"
   export function dataUrl(path: string, fetchedAt: string): string;      // `${path}?v=${encodeURIComponent(fetchedAt)}`
-  export function rowHtml(row: ListRow, q?: string): string;              // every text part via escapeHtml; the q match wrapped in <mark class="hit">; img only when picture
+  export function rowHtml(row: ListRow, q?: string): string;              // every text part via escapeHtml, the q match wrapped in <mark class="hit">, img only when picture
   export function staleLabel(latestMonth: string, siteMonth: string): string | null; // "As of Nov 2026" or null
 
   export type ListParam = "top" | "popular";                             // top → top-rated.json, popular → most-popular.json
   export interface ViewState { list: ListParam; page: number; q: string; anime: number | "bad" | null }
   export function parseState(search: string, hash: string): ViewState;
-  //   unknown list → "top"; page digits only, else 1 (clamped later by pageSlice); q trimmed;
+  //   unknown list → "top", page digits only, else 1 (clamped later by pageSlice), q trimmed,
   //   "#anime-5114" → 5114, "#anime-12a"/"#anime-" → "bad", other or empty hash → null
-  export function stateToUrl(v: ViewState): string;                       // "?list=popular&page=3&q=gin#anime-5114"; defaults (top, 1, "", null) omitted; q URL-encoded
+  export function stateToUrl(v: ViewState): string;                       // "?list=popular&page=3&q=gin#anime-5114", defaults (top, 1, "", null) omitted, q URL-encoded
   export const PER_PAGE = 100;
-  export function pageSlice<T>(rows: T[], page: number): { rows: T[]; page: number; pages: number }; // pages = max(1, ceil(n/100)); page clamped to 1..pages
-  export function searchRows(rows: ListRow[], q: string): ListRow[];      // case-insensitive substring of title or title_en; order kept; "" → all
-  export function splitMatch(text: string, q: string): [string, string, string]; // [before, match, after]; no match → [text, "", ""]
+  export function pageSlice<T>(rows: T[], page: number): { rows: T[]; page: number; pages: number }; // pages = max(1, ceil(n/100)), page clamped to 1..pages
+  export function searchRows(rows: ListRow[], q: string): ListRow[];      // case-insensitive substring of title or title_en, order kept, "" → all
+  export function splitMatch(text: string, q: string): [string, string, string]; // [before, match, after], no match → [text, "", ""]
   export const GLIDE = 9;                                                 // owner's setting
   export function glideStep(cur: number, target: number, glide?: number): number;
-  //   moves cur toward target by (0.14 - (glide - 1) * 0.0122) of the gap (glide 9 → 4.24%); returns target once within 0.5 px
+  //   moves cur toward target by (0.14 - (glide - 1) * 0.0122) of the gap (glide 9 → 4.24%), returns target once within 0.5 px
   ```
-  `scripts/build-site.ts` exports `buildSite(root: string, outDir: string): Promise<void>`: builder over `createFsStore(root)` snapshots → `outDir/data/`; copies `site/index.html`, `site/style.css` and `site/fonts/`; `Bun.build({ entrypoints: ["site/src/app.ts"], outdir: outDir + "/assets", minify: true })`. Script mode: `buildSite(cwd, "dist")`. Until Task 9 adds the real page, the test uses a stub `site/index.html`, `style.css`, `fonts/` and `src/app.ts` in its temp root.
+  `scripts/build-site.ts` exports `buildSite(root: string, outDir: string): Promise<void>`: builder over `createFsStore(root)` snapshots → `outDir/data/`, copies `site/index.html`, `site/style.css` and `site/fonts/`, `Bun.build({ entrypoints: ["site/src/app.ts"], outdir: outDir + "/assets", minify: true })`. Script mode: `buildSite(cwd, "dist")`. Until Task 9 adds the real page, the test uses a stub `site/index.html`, `style.css`, `fonts/` and `src/app.ts` in its temp root.
 
 - [ ] **Step 1: Write the failing tests:**
   ```ts
@@ -488,16 +488,16 @@ anime-rankings/
   });
   test("stateToUrl omits defaults and round-trips", ...);
   test("pageSlice splits 1,000 rows into 10 pages and clamps", () => {
-    // page 3 → rows 201..300; page 11 → page 10; page 0 → page 1; 0 rows → { rows: [], page: 1, pages: 1 }; 150 rows → 2 pages
+    // page 3 → rows 201..300, page 11 → page 10, page 0 → page 1, 0 rows → { rows: [], page: 1, pages: 1 }, 150 rows → 2 pages
   });
-  test("searchRows matches main or English title, any case, keeps order", ...); // "gin" → Gintama rows; "LOVE IS WAR" → Kaguya by title_en; "" → all
+  test("searchRows matches main or English title, any case, keeps order", ...); // "gin" → Gintama rows, "LOVE IS WAR" → Kaguya by title_en, "" → all
   test("splitMatch", ...);                                    // ("Gintama", "TAMA") → ["Gin", "tama", ""]
   test("glideStep eases toward the target and snaps", () => {
     expect(glideStep(0, 400)).toBeCloseTo(16.96, 2);
     expect(glideStep(399.6, 400)).toBe(400);
   });
   test("buildSite produces the page, assets, fonts and data from two snapshots", async () => {
-    // temp root with 2 snapshots and stub site files; expect: index.html, style.css, fonts/LICENSE,
+    // temp root with 2 snapshots and stub site files. Expect: index.html, style.css, fonts/LICENSE,
     // assets/app.js, data/meta.json, data/top-rated.json, data/most-popular.json, data/anime/<id>.json
   });
   test("buildSite with no snapshots writes meta with month null", ...);
@@ -513,28 +513,28 @@ anime-rankings/
 - Create: `site/index.html`, `site/style.css`, `site/src/app.ts`, `site/src/charts.ts`, `site/src/smooth-scroll.ts`, `site/fonts/` (Roboto 300/400/500 web TTFs + `OFL.txt`)
 
 **Interfaces:**
-- Consumes: everything in `site/src/lib.ts` (Task 8); `buildSite` (Task 8); data files from Task 7.
+- Consumes: everything in `site/src/lib.ts` (Task 8), `buildSite` (Task 8), data files from Task 7.
 - Produces: `app.ts` is the only bundle entry. `charts.ts` exports `drawCharts(el: HTMLElement, d: AnimeDetail): () => void` (returns a cleanup that removes the charts and their resize observers). `smooth-scroll.ts` exports `startSmoothScroll(isPaused: () => boolean): { glideTo(y: number): void; stop(): void }`, using `glideStep` and `GLIDE`.
-- Behaviour is the spec's Pages section, item by item; the canvas prototype is the visual reference. Fixed points:
-  - On load: `fetch("data/meta.json", { cache: "no-store" })`, then the current list via `dataUrl`; `meta.month` null → "no data yet" and no switch, search or pager.
-  - State lives in the URL via `parseState` / `stateToUrl`: page and list changes `history.pushState`, search typing `history.replaceState`, opening the modal sets `#anime-<id>`; `popstate` re-renders from the URL (Back closes the modal or returns to the previous page). `anime === "bad"` or an id without a data file → modal with "Anime not found" and Close.
-  - The rows shown are `pageSlice(searchRows(list.rows, q), page)`; its `pages` drives both pagers (pager hidden when 1 while searching) and the match-count line. The modal's "As of" uses `staleLabel`.
-  - Rows render with `rowHtml(row, q)`; the modal's text goes through `escapeHtml`; covers `loading="lazy"` with a CSS placeholder on missing or failed image (Edge case 4).
+- Behaviour is the spec's Pages section, item by item. The canvas prototype is the visual reference. Fixed points:
+  - On load: `fetch("data/meta.json", { cache: "no-store" })`, then the current list via `dataUrl`. `meta.month` null → "no data yet" and no switch, search or pager.
+  - State lives in the URL via `parseState` / `stateToUrl`: page and list changes `history.pushState`, search typing `history.replaceState`, opening the modal sets `#anime-<id>`. `popstate` re-renders from the URL (Back closes the modal or returns to the previous page). `anime === "bad"` or an id without a data file → modal with "Anime not found" and Close.
+  - The rows shown are `pageSlice(searchRows(list.rows, q), page)`. Its `pages` drives both pagers (pager hidden when 1 while searching) and the match-count line. The modal's "As of" uses `staleLabel`.
+  - Rows render with `rowHtml(row, q)`. The modal's text goes through `escapeHtml`. Covers `loading="lazy"` with a CSS placeholder on missing or failed image (Edge case 4).
   - Page change: add the exit class to the rows, `glideTo` the list top, after 330 ms render the new page with the entry class (direction from Next/Previous or number order), stagger `min(i, 20) * 18` ms. Search re-animates only when the shown ids change.
-  - Charts (plain SVG, maths in `chart-math.ts`): Rank with two series (Top Rated solid #111111, Most Popular dashed #8f8f8f) on a log scale with #1 at the top; Score; Members with about two thirds of the others' height; null points as gaps; Rank and Score in one row, Members full width below.
-  - Smooth scroll: a non-passive `wheel` listener on the page; ignore `ctrlKey`, mainly horizontal wheels, an open modal and reduced motion; a `scroll` event not caused by the glide resets cur and target to `scrollY`.
+  - Charts (plain SVG, maths in `chart-math.ts`): Rank with two series (Top Rated solid #111111, Most Popular dashed #8f8f8f) on a log scale with #1 at the top. Score. Members with about two thirds of the others' height. Null points as gaps. Rank and Score in one row, Members full width below.
+  - Smooth scroll: a non-passive `wheel` listener on the page. Ignore `ctrlKey`, mainly horizontal wheels, an open modal and reduced motion. A `scroll` event not caused by the glide resets cur and target to `scrollY`.
 
 - [ ] **Step 1: Fonts (ask first).** Downloading the Roboto files is a download: ask the owner, naming the files and their source (Google's official Roboto release), before fetching. Place them and the licence in `site/fonts/`, declared with `@font-face` (`font-display: swap`).
-- [ ] **Step 2: Implement** `index.html`, `style.css`, `app.ts`, `charts.ts`, `smooth-scroll.ts`. All motion CSS sits inside `@media (prefers-reduced-motion: no-preference)`; `smooth-scroll.ts` and the page-change timer check `matchMedia("(prefers-reduced-motion: reduce)")` live and skip motion when it matches.
+- [ ] **Step 2: Implement** `index.html`, `style.css`, `app.ts`, `charts.ts`, `smooth-scroll.ts`. All motion CSS sits inside `@media (prefers-reduced-motion: no-preference)`. `smooth-scroll.ts` and the page-change timer check `matchMedia("(prefers-reduced-motion: reduce)")` live and skip motion when it matches.
 - [ ] **Step 3: Run** `bun test` (expect PASS) and `bun run build`.
-- [ ] **Step 4: Visual check.** Write two sample snapshots into a temp root (reuse test factories; 1,000 rows each so all 10 pages exist; include a long title, an HTML-ish title, a null picture, a title with an English name, a missed month), build against it, `bun run serve`, and check in the browser beside the canvas prototype:
-  - **Switch and pager:** the switch slides and swaps the headline; the top bar shows only search and Previous/Next; the bottom pager shows 1–10 with the current page underlined.
-  - **Page change and URL:** pages slide out and in as specified in both directions; `?list=popular&page=3` loads directly; Back steps back through pages and closes the modal.
-  - **Search:** marks matches; an English-only match is marked on the second line; a nonsense query shows the empty state; Esc clears it.
-  - **Modal:** Rank and Score sit side by side with Members below and shorter; the rank axis is inverted log with two lines; the gap shows; `#anime-abc` shows "Anime not found".
-  - **Scrolling:** the wheel glides and settles; keyboard and scrollbar still work.
+- [ ] **Step 4: Visual check.** Write two sample snapshots into a temp root (reuse test factories, with 1,000 rows each so all 10 pages exist, and include a long title, an HTML-ish title, a null picture, a title with an English name, a missed month), build against it, `bun run serve`, and check in the browser beside the canvas prototype:
+  - **Switch and pager:** the switch slides and swaps the headline. The top bar shows only search and Previous/Next. The bottom pager shows 1–10 with the current page underlined.
+  - **Page change and URL:** pages slide out and in as specified in both directions. `?list=popular&page=3` loads directly. Back steps back through pages and closes the modal.
+  - **Search:** marks matches. An English-only match is marked on the second line. A nonsense query shows the empty state. Esc clears it.
+  - **Modal:** Rank and Score sit side by side with Members below and shorter. The rank axis is inverted log with two lines. The gap shows. `#anime-abc` shows "Anime not found".
+  - **Scrolling:** the wheel glides and settles. Keyboard and scrollbar still work.
   - **Reduced motion:** with it emulated, nothing animates and the scroll is native.
-  - **Phone and text:** at 375 px wide the table scrolls inside its box and nothing overlaps; HTML-ish titles show as text; the footer text is present.
+  - **Phone and text:** at 375 px wide the table scrolls inside its box and nothing overlaps. HTML-ish titles show as text. The footer text is present.
 
   Delete the sample root afterwards. Checkpoint.
 
@@ -548,17 +548,17 @@ anime-rankings/
 - Test: `tests/workflows.test.ts`
 
 **Interfaces:**
-- Consumes: `bun run collect` / `remove` / `build` (Tasks 5, 6, 8); `src/report/issue-cli.ts` (Task 5).
+- Consumes: `bun run collect` / `remove` / `build` (Tasks 5, 6, 8), `src/report/issue-cli.ts` (Task 5).
 - Produces:
-  - `scripts/commit-push.sh "<message>" <paths...>`: `git add -- <paths>`; exit 0 if nothing staged; commit as `github-actions[bot]` (`41898282+github-actions[bot]@users.noreply.github.com`); `git push` or once `git pull --rebase origin main && git push`, else exit 1.
-  - `scripts/sync-issue.sh <body-file>`: needs `GH_TOKEN`. `gh label create mal-deleted --force`; find open issue with label `mal-deleted`; if body file exists → edit that issue's body or create one titled `Anime deleted on MyAnimeList: review`; if absent → close the open one (if any).
-- Workflow decisions (use current major versions of `actions/checkout`, `oven-sh/setup-bun` with `bun-version-file: .bun-version`, `actions/upload-pages-artifact`, `actions/deploy-pages`; every job runs `bun install --frozen-lockfile`):
-  - **deploy.yml**: triggers: `push` to `main` with paths `site/**`, `src/builder/**`, `scripts/build-site.ts`, `package.json`, `bun.lock` (the spec's `builder/**` lives under `src/` here); `workflow_call`; `workflow_dispatch`. One job, job-level `concurrency: { group: pages, cancel-in-progress: false }`, permissions `pages: write`, `id-token: write`, `contents: read`, environment `github-pages`. Checkout with `ref: main`, `bun run build`, upload `dist`, deploy.
-  - **monthly.yml**: triggers: `schedule: cron "17 3 1,3 * *"`; `workflow_dispatch` inputs `force` (boolean), `dry_run` (boolean), `nsfw` (choice `""`/`true`/`false`). Workflow-level `concurrency: { group: data, cancel-in-progress: false }`. Permissions: `contents: write`, `issues: write`, `actions: write`, `pages: write`, `id-token: write`.
-    - Job `collect` (outputs `outcome`, `outage`, `snapshot_written`, `dry_run`): checkout `ref: main`; bun; step `collect` = `bun run collect` with env `MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}`, `FORCE`, `DRY_RUN`, `NSFW` from inputs; then, `if: always() && inputs.dry_run != true`: `commit-push.sh "data: <month>" data/snapshots data/removed.json` only when `snapshot_written == 'true'`; `commit-push.sh "status" data/status.json`; when `snapshot_written == 'true'`: `bun run src/report/issue-cli.ts issue.md` then `sync-issue.sh issue.md` (env `GH_TOKEN: ${{ github.token }}`); `gh workflow enable monthly.yml`.
+  - `scripts/commit-push.sh "<message>" <paths...>`: `git add -- <paths>`, exit 0 if nothing staged, commit as `github-actions[bot]` (`41898282+github-actions[bot]@users.noreply.github.com`), `git push` or once `git pull --rebase origin main && git push`, else exit 1.
+  - `scripts/sync-issue.sh <body-file>`: needs `GH_TOKEN`. `gh label create mal-deleted --force`. Find open issue with label `mal-deleted`. If body file exists → edit that issue's body or create one titled `Anime deleted on MyAnimeList: review`. If absent → close the open one (if any).
+- Workflow decisions (use current major versions of `actions/checkout`, `oven-sh/setup-bun` with `bun-version-file: .bun-version`, `actions/upload-pages-artifact`, `actions/deploy-pages`, and every job runs `bun install --frozen-lockfile`):
+  - **deploy.yml**: triggers: `push` to `main` with paths `site/**`, `src/builder/**`, `scripts/build-site.ts`, `package.json`, `bun.lock` (the spec's `builder/**` lives under `src/` here), `workflow_call`, `workflow_dispatch`. One job, job-level `concurrency: { group: pages, cancel-in-progress: false }`, permissions `pages: write`, `id-token: write`, `contents: read`, environment `github-pages`. Checkout with `ref: main`, `bun run build`, upload `dist`, deploy.
+  - **monthly.yml**: triggers: `schedule: cron "17 3 1,3 * *"`, `workflow_dispatch` inputs `force` (boolean), `dry_run` (boolean), `nsfw` (choice `""`/`true`/`false`). Workflow-level `concurrency: { group: data, cancel-in-progress: false }`. Permissions: `contents: write`, `issues: write`, `actions: write`, `pages: write`, `id-token: write`.
+    - Job `collect` (outputs `outcome`, `outage`, `snapshot_written`, `dry_run`): checkout `ref: main`, bun, step `collect` = `bun run collect` with env `MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}`, `FORCE`, `DRY_RUN`, `NSFW` from inputs. Then, `if: always() && inputs.dry_run != true`: `commit-push.sh "data: <month>" data/snapshots data/removed.json` only when `snapshot_written == 'true'`. `commit-push.sh "status" data/status.json`. When `snapshot_written == 'true'`: `bun run src/report/issue-cli.ts issue.md` then `sync-issue.sh issue.md` (env `GH_TOKEN: ${{ github.token }}`). `gh workflow enable monthly.yml`.
     - Job `deploy`: `needs: collect`, `if: success() && inputs.dry_run != true`, `uses: ./.github/workflows/deploy.yml`.
     - Job `outage-alert`: `needs: [collect, deploy]`, `if: always() && needs.collect.outputs.outage == 'true'`, step prints "Saved with gaps: many anime failed to fetch. See data/status.json" and `exit 1`.
-  - **remove.yml**: `workflow_dispatch` input `ids` (string, required); same `data` concurrency; permissions `contents: write`, `issues: write`, `pages: write`, `id-token: write`. Job `remove`: checkout `ref: main`; bun; `bun run remove` with env `IDS`; `commit-push.sh "remove: <ids>" data`; `issue-cli.ts issue.md` + `sync-issue.sh issue.md`. Job `deploy`: `needs: remove`, `uses: ./.github/workflows/deploy.yml`.
+  - **remove.yml**: `workflow_dispatch` input `ids` (string, required), same `data` concurrency, permissions `contents: write`, `issues: write`, `pages: write`, `id-token: write`. Job `remove`: checkout `ref: main`, bun, `bun run remove` with env `IDS`, `commit-push.sh "remove: <ids>" data`, `issue-cli.ts issue.md` + `sync-issue.sh issue.md`. Job `deploy`: `needs: remove`, `uses: ./.github/workflows/deploy.yml`.
 
 - [ ] **Step 1: Write the failing test** `tests/workflows.test.ts` reading the YAML files as text (no YAML dependency) and asserting the pinned values:
   ```ts
@@ -577,7 +577,7 @@ anime-rankings/
   test("every workflow pins bun via .bun-version", ...);
   ```
 - [ ] **Step 2: Run**: expect FAIL. **Step 3: Implement** the workflows and scripts (`chmod +x` both scripts).
-- [ ] **Step 4: Run** `bun test`: expect PASS. If `actionlint` is installed, run `actionlint` and fix findings; otherwise note that it wasn't run. Run `bash -n scripts/*.sh`. Checkpoint.
+- [ ] **Step 4: Run** `bun test`: expect PASS. If `actionlint` is installed, run `actionlint` and fix findings. Otherwise note that it wasn't run. Run `bash -n scripts/*.sh`. Checkpoint.
 
 ---
 
@@ -586,22 +586,22 @@ anime-rankings/
 **Files:**
 - Create: `README.md`, `docs/launch-note-to-mal.md`
 
-- [ ] **Step 1: README:** what the site is; the footer line; local commands (`bun install`, `bun test`, `bun run build`, `bun run serve`); owner runbook: setting `MAL_CLIENT_ID`, the `nsfw` dry runs, reading the review issue and running `remove.yml`, what an outage email means, `force` reruns.
-- [ ] **Step 2: Draft** `docs/launch-note-to-mal.md`: a short, plain note to MAL announcing a free, non-commercial site built on their API (§4(b)), with the site URL placeholder. The owner sends it; never send it.
+- [ ] **Step 1: README:** what the site is. The footer line. Local commands (`bun install`, `bun test`, `bun run build`, `bun run serve`). Owner runbook: setting `MAL_CLIENT_ID`, the `nsfw` dry runs, reading the review issue and running `remove.yml`, what an outage email means, `force` reruns.
+- [ ] **Step 2: Draft** `docs/launch-note-to-mal.md`: a short, plain note to MAL announcing a free, non-commercial site built on their API (§4(b)), with the site URL placeholder. The owner sends it. Never send it.
 - [ ] **Step 3: Full check.** `bun test` (all pass), `bun run build` with no snapshots (site shows "no data yet"). Report results with output.
 - [ ] **Step 4: Stop and hand the owner the launch list.** Each item is an outward or account action: ask before doing any of them, one approval per item, and the owner does the ones marked *(owner)* themselves.
   1. Commit the project (owner asks for the commit).
   2. Create the public GitHub repo `anime-rankings` and push.
   3. *(owner)* Register a MAL API app and run `gh secret set MAL_CLIENT_ID` themselves.
   4. Set GitHub Pages' source to GitHub Actions (repo setting change).
-  5. Run `monthly.yml` with `dry_run` twice (`nsfw` false and true); owner compares with MAL's website and picks the value.
+  5. Run `monthly.yml` with `dry_run` twice (`nsfw` false and true). Owner compares with MAL's website and picks the value.
   6. Set `nsfw` in `config.json`, commit and push (owner approves).
-  7. Run `monthly.yml` manually once to save month one; check the live site.
+  7. Run `monthly.yml` manually once to save month one. Check the live site.
   8. *(owner)* Send the launch note to MAL.
 
 ---
 
 ## Self-review notes
 
-- Spec coverage: workflows (T10), run steps 0–6 (T4, T5, T10), removal incl. all-or-nothing refusal (T6), snapshot format (T1, T4), site build and missed months (T7), page look and behaviour, footer (T8 helpers, T9 page), edge cases 1–20 (1–6: T7/T8/T9; 7–8, 10, 12–13: T10; 9: T2; 11: T3/T4; 14: T4/T10; 15–17: T4/T6; 18: T4/T5; 19: T5; 20: README), testing section (per task), owner decisions (T11).
-- Calls made in this plan (beyond the spec): Task 8/9 split so the pure helpers are tested before the page is built; `drawCharts` / `startSmoothScroll` module boundaries; the font download asked for in Task 9; unchanged movement shown as "="; removal is all-or-nothing; dry-run summary = first 50 rows per list; members formatted as "3.4M"/"12.5K"; local preview on port 4173.
+- Spec coverage: workflows (T10), run steps 0–6 (T4, T5, T10), removal incl. all-or-nothing refusal (T6), snapshot format (T1, T4), site build and missed months (T7), page look and behaviour, footer (T8 helpers, T9 page), edge cases 1–20 (1–6: T7/T8/T9. 7–8, 10, 12–13: T10. 9: T2. 11: T3/T4. 14: T4/T10. 15–17: T4/T6. 18: T4/T5. 19: T5. 20: README), testing section (per task), owner decisions (T11).
+- Calls made in this plan (beyond the spec): Task 8/9 split so the pure helpers are tested before the page is built. `drawCharts` / `startSmoothScroll` module boundaries. The font download asked for in Task 9. Unchanged movement shown as "=". Removal is all-or-nothing. Dry-run summary = first 50 rows per list. Members formatted as "3.4M"/"12.5K". Local preview on port 4173.

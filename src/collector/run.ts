@@ -28,13 +28,13 @@ function resolveNsfw(o: RunOptions, store: Store, all: Snapshot[]): boolean {
   }
   const nsfw = store.readConfig().nsfw;
   if (typeof nsfw !== "boolean") {
-    throw new ConfigError("set nsfw in config.json (true or false) before the first real run; see the README");
+    throw new ConfigError("set nsfw in config.json (true or false) before the first real run (see the README)");
   }
   const prev = latestBefore(all, o.month);
   if (prev && prev.nsfw !== nsfw && !o.force) {
     throw new ConfigError(
-      `config.json has nsfw ${nsfw} but ${prev.month} was recorded with nsfw ${prev.nsfw}; ` +
-      `changing it shifts the lists. Rerun with force to accept that`);
+      `config.json has nsfw ${nsfw} but ${prev.month} was recorded with nsfw ${prev.nsfw}. ` +
+      `Changing it shifts the lists. Rerun with force to accept that`);
   }
   return nsfw;
 }
@@ -60,7 +60,7 @@ export async function runMonthly(o: RunOptions, deps: { client: MalClient; store
   if (existing && !o.force && !o.dryRun) {
     return {
       outcome: "skipped", snapshot: null, removedChanged: false,
-      status: status(o, "skipped", `${o.month} is already saved; nothing fetched`, null, 0),
+      status: status(o, "skipped", `${o.month} is already saved, nothing fetched`, null, 0),
     };
   }
 

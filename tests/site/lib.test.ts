@@ -111,7 +111,7 @@ test("updatedLabel shows the day the data was fetched", () => {
   expect(updatedLabel("2026-12-20T03:17:00Z")).toBe("Updated 20 Dec 2026");
 });
 
-test("pageSlice splits 1,000 rows into 10 pages; an out-of-range page means page 1", () => {
+test("pageSlice splits 1,000 rows into 10 pages, and an out-of-range page means page 1", () => {
   const rows = Array.from({ length: 1000 }, (_, i) => i + 1);
   const p3 = pageSlice(rows, 3);
   expect(p3).toMatchObject({ page: 3, pages: 10 });

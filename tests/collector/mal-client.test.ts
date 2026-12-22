@@ -75,7 +75,7 @@ test("normalizes omitted fields to null", () => {
     start_season: null, mean: null, rank: null, popularity: null, members: null });
 });
 
-test("empty English title becomes null; start_season formats as '2009 spring'", () => {
+test("empty English title becomes null, start_season formats as '2009 spring'", () => {
   const r = toRecord(apiNode(1, { alternative_titles: { en: "" } }));
   expect(r.title_en).toBeNull();
   expect(r.start_season).toBe("2009 spring");
@@ -143,7 +143,7 @@ test("401 throws KeyRejectedError without retry", async () => {
   expect(calls).toHaveLength(2);
 });
 
-test("403 with invalid_client body throws KeyRejectedError; other 403 throws AccessBlockedError with body", async () => {
+test("403 with invalid_client body throws KeyRejectedError, other 403 throws AccessBlockedError with body", async () => {
   const a = setup(() => json({ error: "invalid_client" }, 403), 0);
   await expect(a.client.fetchAnime(1)).rejects.toBeInstanceOf(KeyRejectedError);
   const b = setup(() => new Response("Forbidden by WAF", { status: 403 }), 0);

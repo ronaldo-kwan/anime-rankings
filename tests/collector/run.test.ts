@@ -97,7 +97,7 @@ test("dropped-out anime fetched and recorded with its MAL numbers", async () => 
   expect(store.readSnapshot("2027-01")!.anime["5000"]).toMatchObject({ rank: 1500, popularity: 2500 });
 });
 
-test("404 → missing not_found; other id → merged:<id>; members 0 → bad_record; error → error:503", async () => {
+test("404 → missing not_found, other id → merged:<id>, members 0 → bad_record, error → error:503", async () => {
   previous([5001, 5002, 5003, 5004]);
   const client = fakeClient({ anime: {
     5001: { kind: "not_found" },

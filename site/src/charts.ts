@@ -1,5 +1,5 @@
 // The history window's three charts, drawn as plain SVG: Rank (two lines, log scale, #1 at the top), Score, Members.
-// Hover, touch or the arrow keys pick a month; the readout under each chart shows its values.
+// Hover, touch or the arrow keys pick a month, and the readout under each chart shows its values.
 import type { AnimeDetail } from "../../src/builder/build";
 import {
   rankRange, rankTicks, logY, linearY, niceTicks, membersRange, xPositions, labelIndexes, maxLabels, linePath, nearestIndex, type XY,

@@ -1,6 +1,6 @@
 // The header drawing: two friends watch a rank line climb on an old television and cheer when it peaks.
 // Every frame is drawn from a pose, as brush-shaped polygons with a little seeded wobble, so it looks
-// redrawn by hand. This file is the drawing only, with no DOM; hero-art.ts paints it on the canvas.
+// redrawn by hand. This file is the drawing only, with no DOM, and hero-art.ts paints it on the canvas.
 
 export type Pt = readonly [number, number];
 export type Shape = { color: string; points: Pt[] };
@@ -115,7 +115,7 @@ class Pen {
     }
     return [a, b];
   }
-  /** A mitten hand at the end of an arm; `up` opens the thumb. */
+  /** A mitten hand at the end of an arm. `up` opens the thumb. */
   hand(elbow: Pt, at: Pt, r: number, up = false) {
     const len = hypot(at[0] - elbow[0], at[1] - elbow[1]) || 1;
     const [ux, uy] = [(at[0] - elbow[0]) / len, (at[1] - elbow[1]) / len];
@@ -157,7 +157,7 @@ const CHEER: Pose = {
   sitLean: -7, sitDrop: -5, sitElbow: [266, 92], sitHand: [258, 44], bowl: [264, 171], tilt: -9, joy: 1,
 };
 
-/** Part way from one pose to another; `swing` sends the arms outward in an arc instead of through the body. */
+/** Part way from one pose to another. `swing` sends the arms outward in an arc instead of through the body. */
 function mix(a: Pose, b: Pose, t: number, swing = false): Pose {
   const out = {} as Record<keyof Pose, number | Pt>;
   for (const k of Object.keys(a) as (keyof Pose)[]) {
@@ -206,7 +206,7 @@ const turned = (x: number, y: number, deg: number): Place => {
   const [c, s] = [cos(rad(deg)), sin(rad(deg))];
   return (p) => p.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
 };
-/** Moves body points by the lean and drop; each point's third number is how much it follows. */
+/** Moves body points by the lean and drop. Each point's third number is how much it follows. */
 const leaning = (x: number, y: number) => (p: readonly (readonly [number, number, number])[]): Pt[] =>
   p.map(([a, b, k]) => [a + x * k, b + y * k]);
 
@@ -408,7 +408,7 @@ function progress(t: number): number {
   return 0.55 + 0.45 * ease(min(1, (t - 32) / 15));
 }
 
-/** The rank line on the television; a star lands at the top as they start to cheer. */
+/** The rank line on the television. A star lands at the top as they start to cheer. */
 export function chartShapes(t: number): Shape[] {
   if (t >= 80) return [];
   const p = new Pen(t, 0.25);
@@ -426,7 +426,7 @@ export function chartShapes(t: number): Shape[] {
   return p.shapes;
 }
 
-/** Ticks where someone moves fast get a new drawing each; the rest share one between two, as animators do. */
+/** Ticks where someone moves fast get a new drawing each. The rest share one between two, as animators do. */
 const FAST: Pt[] = [[6, 10], [14, 18], [26, 31], [45, 53], [73, 80]];
 
 /** Which drawing tick t shows. The canvas only needs repainting when this changes. */

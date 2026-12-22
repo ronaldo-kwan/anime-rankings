@@ -66,7 +66,7 @@ export function staleLabel(latestMonth: string, siteMonth: string): string | nul
   return latestMonth === siteMonth ? null : `As of ${monthLabel(latestMonth)}`;
 }
 
-/** [before, match, after] for the first case-insensitive occurrence of q; no match → [text, "", ""]. */
+/** [before, match, after] for the first case-insensitive occurrence of q. No match → [text, "", ""]. */
 export function splitMatch(text: string, q: string): [string, string, string] {
   const needle = q.trim();
   // Matched in the text itself: a lower-cased copy can be longer ("İ"), which would shift the match.
@@ -88,7 +88,7 @@ function moveClass(m: Movement): string {
 /** Each anime's own page, relative to the site's root. */
 export const animePath = (id: number) => `anime/${id}/`;
 
-/** One list row, linking to the anime's page under root. Every piece of MAL text goes through escapeHtml; q's first match is wrapped in <mark class="hit">. */
+/** One list row, linking to the anime's page under root. Every piece of MAL text goes through escapeHtml, and q's first match is wrapped in <mark class="hit">. */
 export function rowHtml(row: ListRow, q = "", root = "./"): string {
   const t = displayTitles(row.title, row.title_en);
   const mainHit = splitMatch(t.main, q)[1] !== "";
@@ -109,7 +109,7 @@ export function rowHtml(row: ListRow, q = "", root = "./"): string {
     `</a>`;
 }
 
-/** Rows as list items; cls is the entrance animation, each row step ms after the one above up to row cap. */
+/** Rows as list items, where cls is the entrance animation, each row step ms after the one above up to row cap. */
 export function rowsHtml(rows: ListRow[], q: string, { cls, step, cap }: { cls: string; step: number; cap: number }, root = "./"): string {
   return rows.map((r, i) =>
     `<li class="${cls}" style="animation-delay:${cls ? Math.min(i, cap) * step : 0}ms">${rowHtml(r, q, root)}</li>`).join("");
@@ -122,7 +122,7 @@ export const listPath = (list: ListParam) => (list === "popular" ? "popular/" : 
 export const pageTitle = (list: ListParam) => `${LIST_NAMES[list]} Anime: MyAnimeList's Top 1,000 | Anime Rankings`;
 export interface ViewState { list: ListParam; page: number; q: string; anime: number | "bad" | null }
 
-/** Reads the view from the address. Most Popular lives at popular/; ?list=popular is its older address. */
+/** Reads the view from the address. Most Popular lives at popular/, and ?list=popular is its older address. */
 export function parseState(search: string, hash: string, path = ""): ViewState {
   const p = new URLSearchParams(search);
   const list: ListParam = p.get("list") === "popular" || /\/popular\/(index\.html)?$/.test(path) ? "popular" : "top";
@@ -137,7 +137,7 @@ export function parseState(search: string, hash: string, path = ""): ViewState {
   return { list, page, q, anime };
 }
 
-/** The address for a view, relative to the site's root; defaults are left out. */
+/** The address for a view, relative to the site's root, with defaults left out. */
 export function stateToUrl(v: ViewState): string {
   const p = new URLSearchParams();
   if (v.page !== 1) p.set("page", String(v.page));

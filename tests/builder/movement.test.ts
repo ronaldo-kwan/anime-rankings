@@ -36,7 +36,7 @@ test("never tracked → new", () => {
   expect(computeMovement(4, "top_rated", cur, prev, new Set([1]))).toEqual({ kind: "new" });
 });
 
-test("missing last month → new_to_list; null rank last month → new_to_list", () => {
+test("missing last month → new_to_list, null rank last month → new_to_list", () => {
   const a = snap("2026-12", { anime: {}, missing: { "1": "error:503" } });
   expect(computeMovement(1, "top_rated", cur, a, new Set([1]))).toEqual({ kind: "new_to_list" });
   const b = snap("2026-12", { anime: { "1": record({ rank: null }) } });

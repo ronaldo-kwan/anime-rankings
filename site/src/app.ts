@@ -1,6 +1,6 @@
 // The one page: both lists with a switch, title search, pages of 100 and the history modal.
 // State lives in the URL (popular/?page=…&q=…#anime-<id>) so links and the Back button work. The build puts the
-// first page of rows in the HTML (src/builder/page.ts); when they're the ones to show, they're kept as they are.
+// first page of rows in the HTML (src/builder/page.ts). When they're the ones to show, they're kept as they are.
 import type { AnimeDetail, ListPage, Meta } from "../../src/builder/build";
 import { drawCharts } from "./charts";
 import {
@@ -28,7 +28,7 @@ let state: ViewState = readUrl();
 let shownKey = "";
 let pageTimer = 0;
 let modalFromHere = false;
-let closing = false; // history.back() is on its way; a second Close must not go back again
+let closing = false; // history.back() is on its way, so a second Close must not go back again
 let modalFor: number | "bad" | null = null;
 let chartCleanup: (() => void) | null = null;
 let modalRequest = 0; // bumped on every open and close, so a slow fetch can't draw over a newer view

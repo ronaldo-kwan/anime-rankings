@@ -72,7 +72,7 @@ test("the page carries the data its charts need, and MAL's text can't break out 
   expect(json(html, "ld\\+json").about.name).toBe(nasty);
 });
 
-/** Runs the page's own arrival script as if the visitor came to anime `id` from `from`; turn is what the last click stored. */
+/** Runs the page's own arrival script as if the visitor came to anime `id` from `from`, where turn is what the last click stored. */
 function arrive(id: number, from: string, turn: string | null = null, transition: object | null = {}) {
   const html = page(id);
   const attr = (n: string) => html.match(new RegExp(`<html[^>]* data-${n}="(\\d*)"`))?.[1];

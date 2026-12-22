@@ -15,7 +15,7 @@ git commit -m "$msg"
 if git push origin HEAD:main; then
   exit 0
 fi
-echo "main moved; rebasing once and retrying"
+echo "main moved, rebasing once and retrying"
 # Later steps' files (data/status.json) are still uncommitted here, which a plain rebase refuses.
 git pull --rebase --autostash origin main
 git push origin HEAD:main

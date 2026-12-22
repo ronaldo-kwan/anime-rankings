@@ -18,7 +18,7 @@ export function parseIds(input: string): number[] {
   return [...new Set(parts.map(Number))];
 }
 
-/** All-or-nothing removal of anime MAL deleted or merged; returns the ids removed. */
+/** All-or-nothing removal of anime MAL deleted or merged. Returns the ids removed. */
 export function removeIds(ids: number[], store: Store): number[] {
   const all = store.readAllSnapshots();
   const latest = all.at(-1);

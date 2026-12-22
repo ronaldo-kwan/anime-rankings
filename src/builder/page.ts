@@ -15,7 +15,7 @@ export const longMonth = (month: string) =>
 /** JSON for a script element: a title can't close the element. */
 export const scriptJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
-/** Puts values into a template's {{placeholders}}; one the build doesn't know is an error. */
+/** Puts values into a template's {{placeholders}}. One the build doesn't know is an error. */
 export function fill(template: string, file: string, values: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     const v = values[key];

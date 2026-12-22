@@ -46,7 +46,7 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null;
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 
-/** Turns a MAL anime node into a record; any absent or odd field becomes null. */
+/** Turns a MAL anime node into a record. Any absent or odd field becomes null. */
 export function toRecord(node: unknown): AnimeRecord {
   const n = isObj(node) ? node : {};
   const pic = isObj(n.main_picture) ? n.main_picture : {};
@@ -96,7 +96,7 @@ export function createMalClient(o: MalClientOptions): MalClient {
     return doFetch(url, { headers: { "X-MAL-CLIENT-ID": o.clientId } });
   }
 
-  /** One request with retries. Throws on a rejected key or a block; otherwise returns JSON or a final status. */
+  /** One request with retries. Throws on a rejected key or a block, otherwise returns JSON or a final status. */
   async function request(url: URL): Promise<Outcome> {
     let outcome: Outcome = { kind: "status", status: "network", http: 0 };
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {

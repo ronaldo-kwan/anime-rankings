@@ -3,7 +3,7 @@ import type { ListEntry, MalClient } from "./mal-client";
 
 export class ListValidationError extends Error {
   constructor(public kind: ListKind, public errors: string[]) {
-    super(`${kind} list failed validation: ${errors.join("; ")}`);
+    super(`${kind} list failed validation: ${errors.join(". ")}`);
     this.name = "ListValidationError";
   }
 }
@@ -18,7 +18,7 @@ function rule(name: string, ids: number[]): string[] {
 
 const positive = (n: number | null) => n !== null && n > 0;
 
-/** Checks a fetched list against the spec's rules; [] means valid. */
+/** Checks a fetched list against the spec's rules. [] means valid. */
 export function validateList(kind: ListKind, entries: ListEntry[]): string[] {
   const errors: string[] = [];
   if (entries.length !== LIST_SIZE) errors.push(`expected ${LIST_SIZE} entries, got ${entries.length}`);

@@ -228,7 +228,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
   @keyframes hitIn{from{background-size:0% 2px}}
   .hit{animation:hitIn .7s var(--ease) .15s both}
 
-  /* Rows: first load and list switch rise in; search results settle in; page changes slide like Hello Monday's sidebar. */
+  /* Rows: first load and list switch rise in. Search results settle in. Page changes slide like Hello Monday's sidebar. */
   .li-enter{animation:enter .9s var(--ease) both}
   @keyframes srch{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
   .li-srch,.status.srch,.empty.srch{animation:srch .55s var(--ease) both}
