@@ -62,3 +62,7 @@ test("the sitemap lists both pages with the date the data was fetched", () => {
   expect(xml).toContain(`<loc>${SITE_URL}popular/</loc><lastmod>2026-12-01</lastmod>`);
   expect(sitemap(buildSiteData([]))).not.toContain("lastmod");
 });
+
+test("the home page keeps Google's verification tag, which Search Console needs to stay verified", () => {
+  expect(top).toMatch(/<head>[\s\S]*<meta name="google-site-verification" content="[\w-]{43}">[\s\S]*<\/head>/);
+});
