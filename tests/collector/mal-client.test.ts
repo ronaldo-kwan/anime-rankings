@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import {
-  createMalClient, toRecord, FIELDS, KeyRejectedError, AccessBlockedError, RequestFailedError,
+  createMalClient, toRecord, FIELDS, MAX_REPEATED, KeyRejectedError, AccessBlockedError, RequestFailedError,
 } from "../../src/collector/mal-client";
 import { fakeFetch, apiNode, rankingPage, json } from "../helpers/fake-mal";
 
@@ -174,4 +174,29 @@ test("next page offset comes from MAL's paging.next, not the count so far", asyn
   const out = await client.fetchRanking("top_rated", false);
   expect(calls[1]!.searchParams.get("offset")).toBe("500");
   expect(new Set(out.map(e => e.id)).size).toBe(1000);
+});
+
+test("an anime repeated across pages doesn't use up a place: fetching goes on to 1000 different ids", async () => {
+  // As if MAL's pages were from different moments: 486 is on page 0 and again on the page at 500.
+  const { client, calls } = setup(u => {
+    const off = Number(u.searchParams.get("offset"));
+    const nodes = ids(off + 1, 500);
+    if (off === 500) nodes[5] = apiNode(486);
+    return json(rankingPage(nodes, true));
+  });
+  const out = await client.fetchRanking("top_rated", false);
+  expect(calls.map(u => u.searchParams.get("offset"))).toEqual(["0", "500", "1000"]);
+  expect(out).toHaveLength(1001);
+  expect(new Set(out.map(e => e.id)).size).toBe(1000);
+  expect(out.at(-1)!.id).toBe(1001);
+});
+
+test("a page MAL keeps repeating doesn't loop forever", async () => {
+  const { client, calls } = setup(() => {
+    if (calls.length > 10) throw new Error("still fetching");
+    return json(rankingPage(ids(1, 500), true));
+  });
+  const out = await client.fetchRanking("top_rated", false);
+  expect(calls).toHaveLength(3);
+  expect(out).toHaveLength(1000 + MAX_REPEATED);
 });

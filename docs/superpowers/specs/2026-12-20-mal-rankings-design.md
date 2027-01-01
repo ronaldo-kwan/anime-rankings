@@ -181,7 +181,10 @@ being written, never the file a forced rerun is overwriting.
    media_type, start_season`. **Validate immediately:** each list has exactly
    1,000 entries and no duplicate ids. Every entry has `popularity` and
    `members` > 0. Every Top Rated entry has non-null `rank` and `mean`. On
-   failure, refetch that list (up to 3 times), then fail the run.
+   failure, refetch that list (up to 3 times, after waiting 1, 5 and 15
+   minutes), then fail the run. One exception: if the only problem left is up
+   to 10 repeated entries, drop the extra copies, fill the list back to 1,000
+   from the next page, and name them in the status message.
    **This is the only data check that can stop a month being saved.** It
    also catches a renamed or misspelled field, since list entries use the
    same fields as everything else.
@@ -477,8 +480,11 @@ Keeping the monthly run alive:
     third run replaces a waiting one (monthly or remove), it is simply run
     again. Nothing is corrupted, because each run starts from the latest
     `main` (step 0).
-11. **List changes mid-fetch.** Handled by step 1's refetch. The dropped-out
-    set is only worked out after both lists are final.
+11. **List changes mid-fetch.** Handled by step 1's refetch, and by dropping
+    repeats that outlast it. When the two pages disagree, an anime near the cut
+    may be absent from that list for the month. If it was already tracked, it
+    is still recorded as dropped-out, so its history has no gap. The
+    dropped-out set is only worked out after both lists are final.
 12. **Failed site deploy.** The snapshot is already saved, so the site is just
     stale. The backup run on the 3rd, any later run, or a manual run
     redeploys from the snapshots.
@@ -531,10 +537,11 @@ Known limitation:
 Tests never call the live API. The collector runs against recorded or
 hand-written responses.
 
-- **List validation:** a short list, duplicate ids, a list entry with
+- **List validation:** a short list, more than 10 repeats, a list entry with
   null/0 popularity or members, and a Top Rated entry with null rank/mean
   each trigger a refetch and then fail the run. A successful refetch
-  proceeds.
+  proceeds. Up to 10 repeats left after the last refetch are dropped and
+  the list is filled to 1,000.
 - **Dropped-out handling:** a good record is saved. 404, a different returned
   id, a bad record and repeated 5xx each become `missing` with the right
   reason and never fail the run. Null rank/mean on a good record is stored.

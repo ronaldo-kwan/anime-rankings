@@ -4,6 +4,8 @@ export const API_BASE = "https://api.myanimelist.net/v2";
 export const FIELDS = "mean,rank,popularity,num_list_users,main_picture,alternative_titles,media_type,start_season";
 const PAGE_LIMIT = 500;
 const LIST_SIZE = 1000;
+/** How many repeated entries a list fetch puts up with. More than this means paging itself is broken. */
+export const MAX_REPEATED = 10;
 
 export class KeyRejectedError extends Error {
   constructor() { super("MAL client ID rejected"); this.name = "KeyRejectedError"; }
@@ -28,6 +30,7 @@ export type AnimeFetchResult =
   | { kind: "error"; status: string };
 
 export interface MalClient {
+  /** Entries in list order up to 1,000 different ids. A repeat MAL sent is left in, for the caller to judge. */
   fetchRanking(kind: ListKind, nsfw: boolean): Promise<ListEntry[]>;
   fetchAnime(id: number): Promise<AnimeFetchResult>;
 }
@@ -131,6 +134,8 @@ export function createMalClient(o: MalClientOptions): MalClient {
   return {
     async fetchRanking(kind, nsfw) {
       const out: ListEntry[] = [];
+      const ids = new Set<number>();
+      const full = () => ids.size >= LIST_SIZE || out.length >= LIST_SIZE + MAX_REPEATED;
       let offset = 0;
       for (;;) {
         const url = new URL(`${API_BASE}/anime/ranking`);
@@ -144,14 +149,17 @@ export function createMalClient(o: MalClientOptions): MalClient {
         const body = isObj(r.body) ? r.body : {};
         const data = Array.isArray(body.data) ? body.data : [];
         for (const item of data) {
+          if (full()) break;
           const node = isObj(item) && isObj(item.node) ? item.node : {};
-          out.push({ id: num(node.id) ?? 0, record: toRecord(node) });
+          const id = num(node.id) ?? 0;
+          ids.add(id);
+          out.push({ id, record: toRecord(node) });
         }
         const paging = isObj(body.paging) ? body.paging : {};
-        if (out.length >= LIST_SIZE || data.length === 0 || typeof paging.next !== "string") break;
+        if (full() || data.length === 0 || typeof paging.next !== "string") break;
         offset = nextOffset(paging.next) ?? offset + data.length;
       }
-      return out.slice(0, LIST_SIZE);
+      return out;
     },
 
     async fetchAnime(id) {

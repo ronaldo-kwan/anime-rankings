@@ -52,7 +52,9 @@ function status(o: RunOptions, outcome: Status["outcome"], message: string, s: S
 }
 
 /** One monthly collection, following the spec's "Monthly run steps" 0–4. Status writing is the caller's job. */
-export async function runMonthly(o: RunOptions, deps: { client: MalClient; store: Store }): Promise<RunResult> {
+export async function runMonthly(o: RunOptions, deps: {
+  client: MalClient; store: Store; sleep?: (ms: number) => Promise<void>;
+}): Promise<RunResult> {
   const { client, store } = deps;
   const existing = store.readSnapshot(o.month);
 
@@ -68,13 +70,13 @@ export async function runMonthly(o: RunOptions, deps: { client: MalClient; store
   const nsfw = resolveNsfw(o, store, all);
 
   // Step 1: both lists, validated.
-  const top = await fetchValidatedList(client, "top_rated", nsfw);
-  const pop = await fetchValidatedList(client, "most_popular", nsfw);
+  const top = await fetchValidatedList(client, "top_rated", nsfw, deps.sleep);
+  const pop = await fetchValidatedList(client, "most_popular", nsfw, deps.sleep);
   const onList = new Set<number>();
   const anime: Record<string, AnimeRecord> = {};
   const add = (e: ListEntry) => { onList.add(e.id); anime[e.id] = e.record; };
-  top.forEach(add);
-  pop.forEach(add);
+  top.entries.forEach(add);
+  pop.entries.forEach(add);
 
   // Step 2: dropped-out = tracked (every earlier id, plus this month's file on a rerun) minus removed and lists.
   const removed = store.readRemoved();
@@ -117,14 +119,18 @@ export async function runMonthly(o: RunOptions, deps: { client: MalClient; store
 
   const snapshot: Snapshot = {
     month: o.month, fetched_at: o.now, nsfw,
-    top_rated: top.map(e => e.id), most_popular: pop.map(e => e.id),
+    top_rated: top.entries.map(e => e.id), most_popular: pop.entries.map(e => e.id),
     anime, missing,
   };
 
   const failures = Object.values(missing).filter(m => m.startsWith("error:") || m === "bad_record").length;
   const outage = failures > OUTAGE_SHARE * droppedOut.length;
+  // A repeat means MAL's pages disagreed, so an anime near the cut may be absent from that list this month.
+  const repeats = ([["top_rated", top.repeated], ["most_popular", pop.repeated]] as const)
+    .filter(([, ids]) => ids.length > 0)
+    .map(([kind, ids]) => `. ${kind} repeated ${ids.join(", ")}, extra copies dropped`).join("");
   const summary = `${Object.keys(anime).length} anime recorded, ${Object.keys(missing).length} missing ` +
-    `(${droppedOut.length} fetched outside the lists)`;
+    `(${droppedOut.length} fetched outside the lists)${repeats}`;
 
   if (o.dryRun) {
     return { outcome: "dry_run", snapshot, removedChanged, status: status(o, "dry_run", `Dry run for ${o.month}: ${summary}`, snapshot, droppedOut.length) };

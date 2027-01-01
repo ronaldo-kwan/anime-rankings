@@ -221,3 +221,16 @@ test("a success resets the consecutive-error count", async () => {
   await runMonthly(opts(), { client, store });
   expect(client.fetched).toHaveLength(100);
 });
+
+test("a list with a repeated anime is saved, and the message says which one was dropped", async () => {
+  const top = [...listOf(1), ...listOf(486, 1)];
+  const r = await runMonthly(opts(), { client: fakeClient({ top }), store, sleep: async () => {} });
+  expect(r.outcome).toBe("saved");
+  expect(store.readSnapshot("2027-01")!.top_rated).toEqual(listOf(1).map(e => e.id));
+  expect(r.status.message).toContain("top_rated repeated 486");
+});
+
+test("the message says nothing about repeats when there are none", async () => {
+  const r = await runMonthly(opts(), { client: fakeClient({}), store });
+  expect(r.status.message).not.toContain("repeated");
+});
