@@ -1,13 +1,13 @@
 {
-  "run_at": "2026-12-20T10:38:19Z",
-  "month": "2026-12",
-  "outcome": "saved",
-  "message": "Saved 2026-12: 1561 anime recorded, 0 missing (0 fetched outside the lists)",
+  "run_at": "2027-01-01T11:02:54Z",
+  "month": "2027-01",
+  "outcome": "failed",
+  "message": "top_rated list failed validation: duplicate id: 1 entries (ids 62927)",
   "counts": {
-    "top_rated": 1000,
-    "most_popular": 1000,
+    "top_rated": 0,
+    "most_popular": 0,
     "dropped_out": 0,
-    "recorded": 1561,
+    "recorded": 0,
     "missing": 0
   },
   "missing": {}
